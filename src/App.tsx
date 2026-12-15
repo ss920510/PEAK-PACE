@@ -398,16 +398,25 @@ export function App() {
       )}
 
       {/* 極簡頂部工具列 */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 safe-pt lg:px-6">
+      <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 safe-pt lg:px-6">
         <div className="flex min-w-0 items-center gap-5">
           <button
             type="button"
             onClick={() => setActiveTab('countdown')}
             aria-label="回到首頁倒數"
-            style={{ letterSpacing: '0.06em' }}
-            className="truncate text-left text-base font-bold text-[var(--text-primary)] transition hover:opacity-75 sm:text-lg"
+            className="inline-flex min-w-0 items-center gap-2 text-left transition hover:opacity-80"
           >
-            PEAK &amp; PACE
+            <img
+              src={`${import.meta.env.BASE_URL}icons/icon.svg`}
+              alt=""
+              className="h-7 w-7 shrink-0 rounded-[6px]"
+            />
+            <span
+              style={{ letterSpacing: '0.06em' }}
+              className="truncate text-base font-bold text-[var(--text-primary)] sm:text-lg"
+            >
+              PEAK &amp; PACE
+            </span>
           </button>
 
           {/* 桌機版主分頁切換（倒數 / 活動 / 我的；右側常駐聊天室） */}
@@ -480,7 +489,7 @@ export function App() {
         >
           {/* 分頁 1：滿版倒數首頁 */}
           {desktopMainTab === 'countdown' && (
-            <div className="h-full min-h-0 flex-1 overflow-hidden pb-[calc(70px+env(safe-area-inset-bottom,0px))] lg:pb-0">
+            <div className="h-full min-h-0 flex-1 overflow-hidden pb-[calc(54px+env(safe-area-inset-bottom,0px))] lg:pb-0">
               {activitiesLoading ? (
                 <div className="flex h-full items-center justify-center p-4 lg:px-8 lg:py-6">
                   <div className="h-64 w-full max-w-[920px] animate-pulse rounded-[8px] border border-[var(--border-subtle)] bg-white" />
@@ -603,7 +612,7 @@ export function App() {
 
         {/* 手機版與平板分頁 3：聊天室（列表包含群組大廳與所有活動個別討論串，點選進入對話） */}
         {activeTab === 'chat' && (
-          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(70px+env(safe-area-inset-bottom,0px))] lg:hidden">
+          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(54px+env(safe-area-inset-bottom,0px))] lg:hidden">
             {mobileChatView === 'list' ? (
               <ChatChannelList
                 activities={chatThreadActivities}

@@ -5,10 +5,11 @@
   "description": "追蹤馬拉松、世界七大馬、台灣百岳與 HYROX 賽事日曆與即時倒數",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait-primary",
-  "background_color": "#F7F7F5",
-  "theme_color": "#F7F7F5",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "zh-TW",
   "icons": [
     {

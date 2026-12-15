@@ -27,7 +27,7 @@ export function MobileTabBar({ activeTab, onChange }: MobileTabBarProps) {
   return (
     <nav
       aria-label="底部主分頁"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] safe-pb lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
     >
       <div className="grid grid-cols-4">
         {items.map(({ key, label, icon: Icon }) => {
