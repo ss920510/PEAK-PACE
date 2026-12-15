@@ -1,10 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import {
-  Award,
-  ChevronLeft,
-  ChevronRight,
-  Timer,
-} from 'lucide-react';
+import { Timer } from 'lucide-react';
 import type { Activity, RsvpStatus, UserProfile } from '../../types/models';
 import { isPastActivity } from '../../lib/dateUtils';
 import { isBaiyueActivity } from '../../lib/sportMeta';
@@ -35,7 +30,7 @@ export function CountdownHeroView({
   onViewCompletedHistory,
 }: CountdownHeroViewProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const touchStartXRef = useRef<number | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
 
   // 嚴格排除已完成、已取消、日期已過之活動
   const upcomingActivities = useMemo(() => {
@@ -49,23 +44,17 @@ export function CountdownHeroView({
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
   }, [activities]);
 
-  // 保留已完成活動數量精簡文字摘要（不放大型回憶卡片或統計儀表板）
-  const teamStats = useMemo(() => {
+  const completedSummary = useMemo(() => {
     const completed = activities.filter((a) => a.completed);
     const baiyueSet = new Set<string>();
-    let raceCount = 0;
     for (const act of completed) {
       if (isBaiyueActivity(act)) {
         baiyueSet.add(act.peakInfo?.name || act.id);
-      }
-      if (act.category === 'marathon' || act.category === 'harco') {
-        raceCount += 1;
       }
     }
     return {
       totalCompleted: completed.length,
       baiyueCompleted: baiyueSet.size,
-      raceCompleted: raceCount,
     };
   }, [activities]);
 
@@ -77,7 +66,7 @@ export function CountdownHeroView({
 
   if (!current) {
     return (
-      <div className="mx-auto max-w-[920px] space-y-5 px-4 py-6 sm:px-5">
+      <div className="mx-auto flex w-full max-w-[920px] flex-1 items-center justify-center px-4 py-8 sm:px-5">
         <EmptyState
           icon={Timer}
           title="下一站要去哪裡？"
@@ -103,107 +92,46 @@ export function CountdownHeroView({
     );
   };
 
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (!hasMultiple) return;
-    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
   };
 
-  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!hasMultiple || touchStartXRef.current === null) return;
-    const endX = e.changedTouches[0]?.clientX;
-    if (typeof endX === 'number') {
-      const deltaX = endX - touchStartXRef.current;
-      if (Math.abs(deltaX) >= 48) {
-        if (deltaX > 0) {
-          handlePrev();
-        } else {
-          handleNext();
-        }
-      }
+  const handlePointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    if (!hasMultiple || !pointerStartRef.current) return;
+    const dx = e.clientX - pointerStartRef.current.x;
+    const dy = e.clientY - pointerStartRef.current.y;
+    pointerStartRef.current = null;
+    if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx > 0) handlePrev();
+      else handleNext();
     }
-    touchStartXRef.current = null;
+  };
+
+  const handlePointerCancel = () => {
+    pointerStartRef.current = null;
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[920px] flex-1 flex-col gap-3 px-4 pb-3 pt-3.5 sm:px-5 lg:px-8 lg:py-6">
-      {/* 1. 標題列與輪播切換（固定高度不壓縮） */}
-      <div className="flex shrink-0 items-end justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
-            下一場挑戰
-          </h1>
-          <p className="mt-0.5 text-xs font-medium text-[var(--color-text-secondary)]">
-            下一站，一起出發
-          </p>
-        </div>
-
-        {hasMultiple && (
-          <div className="flex shrink-0 items-center gap-0.5">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="上一場挑戰"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
-            </button>
-            <span className="tabular-nums min-w-[34px] text-center text-xs font-semibold text-[var(--color-text-secondary)]">
-              {safeIndex + 1} / {upcomingActivities.length}
-            </span>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="下一場挑戰"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
-            >
-              <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* 2. 自適應沉浸式 Hero Card（填滿 Header 與完成紀錄間之可視空間，短螢幕自然捲動） */}
+    <div className="flex w-full flex-1 flex-col lg:mx-auto lg:max-w-[920px] lg:px-8 lg:py-6">
       <CountdownCard
         activity={current}
         currentUid={currentUid}
         usersById={usersById}
         rsvpBusy={busyRsvpId === current.id}
+        currentIndex={safeIndex}
+        totalCount={upcomingActivities.length}
+        completedSummary={completedSummary}
+        onPrev={handlePrev}
+        onNext={handleNext}
         onSelectRsvp={onSelectRsvp}
         onOpenDetail={onOpenDetail}
         onOpenDiscussion={onOpenDiscussion}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        onViewCompletedHistory={onViewCompletedHistory}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
       />
-
-      {/* 3. 低視覺權重精簡歷史紀錄入口（緊貼 Hero 下方、底部導覽上方） */}
-      {teamStats.totalCompleted > 0 && (
-        <button
-          type="button"
-          onClick={onViewCompletedHistory}
-          className="group flex min-h-[44px] w-full shrink-0 items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left transition hover:bg-[var(--color-bg-subtle)]/70"
-        >
-          <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
-            <Award
-              className="h-4 w-4 shrink-0 text-[var(--color-text-secondary)]"
-              strokeWidth={1.9}
-            />
-            <span className="tabular-nums truncate">
-              已共同完成 {teamStats.totalCompleted} 場挑戰
-              {teamStats.baiyueCompleted > 0
-                ? ` · 百岳 ${teamStats.baiyueCompleted} 座`
-                : ''}
-            </span>
-          </span>
-
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--color-text-secondary)] transition group-hover:text-[var(--color-text-primary)]">
-            <span>完成紀錄</span>
-            <ChevronRight
-              className="h-4 w-4 transition group-hover:translate-x-0.5"
-              strokeWidth={2}
-            />
-          </span>
-        </button>
-      )}
     </div>
   );
 }

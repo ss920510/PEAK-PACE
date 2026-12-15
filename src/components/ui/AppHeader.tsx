@@ -16,6 +16,7 @@ interface AppHeaderProps {
   profile: UserProfile;
   isDemoMode: boolean;
   isOffline: boolean;
+  immersiveDark?: boolean;
   onExitDemoMode: () => void;
   onChangeTab: (tab: MainTab) => void;
   onOpenCreateActivity: () => void;
@@ -35,6 +36,7 @@ export function AppHeader({
   profile,
   isDemoMode,
   isOffline,
+  immersiveDark = false,
   onExitDemoMode,
   onChangeTab,
   onOpenCreateActivity,
@@ -72,7 +74,13 @@ export function AppHeader({
         </div>
       )}
 
-      <header className="flex min-h-[52px] items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-bg-card)] px-4 py-2 safe-pt sm:px-5 lg:px-6">
+      <header
+        className={`flex min-h-[52px] items-center justify-between gap-3 border-b px-4 py-2 safe-pt sm:px-5 lg:border-[var(--color-border)] lg:bg-[var(--color-bg-card)] lg:px-6 ${
+          immersiveDark
+            ? 'border-white/10 bg-[#121413] text-white'
+            : 'border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'
+        }`}
+      >
         <div className="flex min-w-0 items-center gap-6">
           {/* 品牌識別（手機於首頁顯示完整 Logo，其餘頁顯示精簡 Logo ＋ 頁面標題；桌機常駐完整 Logo） */}
           <div className="flex min-w-0 items-center gap-2.5">
@@ -89,9 +97,11 @@ export function AppHeader({
               />
               <span
                 style={{ letterSpacing: '0.06em' }}
-                className={`truncate text-[15px] font-bold text-[var(--color-text-primary)] lg:inline lg:text-base ${
-                  mobileTitle ? 'hidden' : 'inline'
-                }`}
+                className={`truncate text-[15px] font-bold lg:inline lg:text-base lg:text-[var(--color-text-primary)] ${
+                  immersiveDark
+                    ? 'text-white'
+                    : 'text-[var(--color-text-primary)]'
+                } ${mobileTitle ? 'hidden' : 'inline'}`}
               >
                 PEAK &amp; PACE
               </span>

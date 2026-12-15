@@ -478,8 +478,16 @@ export function App() {
     });
   }
 
+  const isHomeImmersive = activeTab === 'countdown';
+
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--color-bg-page)] text-[var(--color-text-primary)]">
+    <div
+      className={`flex h-[100dvh] flex-col overflow-hidden ${
+        isHomeImmersive
+          ? 'bg-[#121313] text-white lg:bg-[var(--color-bg-page)] lg:text-[var(--color-text-primary)]'
+          : 'bg-[var(--color-bg-page)] text-[var(--color-text-primary)]'
+      }`}
+    >
       {/* 精簡共用 Header */}
       <AppHeader
         activeTab={activeTab}
@@ -487,6 +495,7 @@ export function App() {
         profile={profile}
         isDemoMode={isDemoMode}
         isOffline={isOffline}
+        immersiveDark={isHomeImmersive}
         onExitDemoMode={exitDemoMode}
         onChangeTab={(tab) => {
           setActiveTab(tab);
@@ -724,6 +733,7 @@ export function App() {
       <BottomNavigation
         activeTab={activeTab}
         hasUnreadChat={hasUnreadChat}
+        immersiveDark={isHomeImmersive}
         onChange={(tab) => {
           setActiveTab(tab);
           if (tab === 'chat') {
