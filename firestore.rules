@@ -47,7 +47,9 @@ service cloud.firestore {
     // 4. 運動活動與報名狀態
     match /activities/{activityId} {
       function isOnlyUpdatingOwnRsvp() {
-        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rsvps', 'updatedAt'])
+        return resource.data.completed != true
+          && resource.data.status != 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rsvps', 'updatedAt'])
           && request.resource.data.rsvps.diff(resource.data.rsvps).affectedKeys().hasOnly([request.auth.uid])
           && (
             !(request.auth.uid in request.resource.data.rsvps) ||
