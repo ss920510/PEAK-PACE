@@ -504,9 +504,9 @@ export function App() {
             activeTab === 'chat' ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          {/* 分頁 1：挑戰（倒數首頁 ＋ 即將到來的挑戰清單） */}
+          {/* 分頁 1：挑戰（自適應沉浸式倒數首頁） */}
           {desktopMainTab === 'countdown' && (
-            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto main-bottom-pad lg:pb-6">
+            <div className="thin-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:pb-0">
               {activitiesLoading ? (
                 <LoadingSkeleton variant="hero" />
               ) : (
@@ -606,6 +606,7 @@ export function App() {
                   busyRsvpId={busyRsvpId}
                   initialSection={profileInitialSection}
                   onEditProfile={() => setProfileModalOpen(true)}
+                  onOpenDetail={(act) => setCountdownDetailActivityId(act.id)}
                   onSelectRsvp={handleRsvp}
                   onOpenDiscussion={handleOpenDiscussion}
                   onOpenInviteCompanion={(act) => setInvitingActivityId(act.id)}

@@ -125,63 +125,62 @@ export function CountdownHeroView({
   };
 
   return (
-    <div className="mx-auto flex max-w-[920px] flex-col gap-4 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
-      {/* One Screen, One Purpose：全屏視覺焦點鎖定「距離我們下一次一起出發，還有多久？」 */}
-      <div className="space-y-3">
-        <div className="flex items-end justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
-              下一場挑戰
-            </h1>
-            <p className="mt-0.5 text-xs font-medium text-[var(--color-text-secondary)]">
-              下一站，一起出發
-            </p>
-          </div>
-
-          {hasMultiple && (
-            <div className="flex shrink-0 items-center gap-0.5">
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="上一場挑戰"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
-              >
-                <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
-              </button>
-              <span className="tabular-nums min-w-[34px] text-center text-xs font-semibold text-[var(--color-text-secondary)]">
-                {safeIndex + 1} / {upcomingActivities.length}
-              </span>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="下一場挑戰"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
-              >
-                <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
-              </button>
-            </div>
-          )}
+    <div className="mx-auto flex w-full max-w-[920px] flex-1 flex-col gap-3 px-4 pb-3 pt-3.5 sm:px-5 lg:px-8 lg:py-6">
+      {/* 1. 標題列與輪播切換（固定高度不壓縮） */}
+      <div className="flex shrink-0 items-end justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
+            下一場挑戰
+          </h1>
+          <p className="mt-0.5 text-xs font-medium text-[var(--color-text-secondary)]">
+            下一站，一起出發
+          </p>
         </div>
 
-        <CountdownCard
-          activity={current}
-          currentUid={currentUid}
-          usersById={usersById}
-          rsvpBusy={busyRsvpId === current.id}
-          onSelectRsvp={onSelectRsvp}
-          onOpenDetail={onOpenDetail}
-          onOpenDiscussion={onOpenDiscussion}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        />
+        {hasMultiple && (
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="上一場挑戰"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
+            </button>
+            <span className="tabular-nums min-w-[34px] text-center text-xs font-semibold text-[var(--color-text-secondary)]">
+              {safeIndex + 1} / {upcomingActivities.length}
+            </span>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="下一場挑戰"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* 低視覺權重精簡歷史紀錄入口 */}
+      {/* 2. 自適應沉浸式 Hero Card（填滿 Header 與完成紀錄間之可視空間，短螢幕自然捲動） */}
+      <CountdownCard
+        activity={current}
+        currentUid={currentUid}
+        usersById={usersById}
+        rsvpBusy={busyRsvpId === current.id}
+        onSelectRsvp={onSelectRsvp}
+        onOpenDetail={onOpenDetail}
+        onOpenDiscussion={onOpenDiscussion}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      />
+
+      {/* 3. 低視覺權重精簡歷史紀錄入口（緊貼 Hero 下方、底部導覽上方） */}
       {teamStats.totalCompleted > 0 && (
         <button
           type="button"
           onClick={onViewCompletedHistory}
-          className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left transition hover:bg-[var(--color-bg-subtle)]/70"
+          className="group flex min-h-[44px] w-full shrink-0 items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left transition hover:bg-[var(--color-bg-subtle)]/70"
         >
           <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
             <Award

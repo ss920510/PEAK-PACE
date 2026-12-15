@@ -109,28 +109,32 @@ function LiveCountdown({
 
   return (
     <div aria-live="off" className="flex w-full flex-col items-center">
-      <p className="mb-3 text-xs font-medium tracking-wider text-neutral-400">
+      <p className="mb-2.5 text-xs font-medium tracking-wider text-neutral-400">
         {leadLabel}
       </p>
 
-      {/* 2 列 CSS Grid：第一列四組數字共享同一基準線，第二列單位正中對齊數字下方，支援 3–4 位數天數不溢出 */}
-      <div className="grid max-w-full grid-cols-[auto_auto_auto_auto] items-baseline justify-center gap-x-4 gap-y-1.5 min-[360px]:gap-x-5 sm:gap-x-8">
-        <span className="font-display text-center text-[52px] font-extrabold leading-[0.86] tracking-tight text-[var(--color-brand)] min-[360px]:text-[64px] sm:text-[82px]">
+      {/* 雙層沉浸式倒數 — 第一層：大型品牌亮橘天數作為視覺核心 */}
+      <div className="flex flex-col items-center">
+        <span className="font-display text-[84px] font-extrabold leading-[0.84] tracking-tight text-[var(--color-brand)] min-[390px]:text-[96px] sm:text-[112px]">
           {days}
         </span>
-        <span className="font-display min-w-[2ch] text-center text-[36px] font-bold leading-[0.86] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
+        <span className="mt-2 text-xs font-semibold tracking-widest text-neutral-300 sm:text-sm">
+          天
+        </span>
+      </div>
+
+      {/* 雙層沉浸式倒數 — 第二層：小時、分鐘、秒數統一基準線與下方單位 */}
+      <div className="mt-5 grid max-w-full grid-cols-[auto_auto_auto] items-baseline justify-center gap-x-6 gap-y-1 min-[390px]:gap-x-8 sm:mt-6 sm:gap-x-10">
+        <span className="font-display min-w-[2ch] text-center text-[34px] font-bold leading-[0.88] tracking-tight text-white min-[390px]:text-[40px] sm:text-[46px]">
           {String(hours).padStart(2, '0')}
         </span>
-        <span className="font-display min-w-[2ch] text-center text-[36px] font-bold leading-[0.86] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
+        <span className="font-display min-w-[2ch] text-center text-[34px] font-bold leading-[0.88] tracking-tight text-white min-[390px]:text-[40px] sm:text-[46px]">
           {String(minutes).padStart(2, '0')}
         </span>
-        <span className="font-display min-w-[2ch] text-center text-[24px] font-semibold leading-[0.86] tracking-tight text-neutral-400 min-[360px]:text-[28px] sm:text-[36px]">
+        <span className="font-display min-w-[2ch] text-center text-[26px] font-semibold leading-[0.88] tracking-tight text-neutral-400 min-[390px]:text-[28px] sm:text-[32px]">
           {String(seconds).padStart(2, '0')}
         </span>
 
-        <span className="text-center text-[11px] font-semibold text-neutral-300 sm:text-xs">
-          天
-        </span>
         <span className="text-center text-[11px] font-medium text-neutral-400 sm:text-xs">
           時
         </span>
@@ -453,7 +457,7 @@ export function CountdownCard({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       style={{ background: theme.bgStyle }}
-      className="relative flex flex-col overflow-hidden rounded-[16px] text-white"
+      className="relative flex min-h-[420px] flex-1 flex-col overflow-hidden rounded-[16px] text-white lg:max-h-[600px]"
     >
       <SportBackdropArtwork
         sportKey={sport.key}
@@ -461,9 +465,9 @@ export function CountdownCard({
         fadeColor={theme.fadeColor}
       />
 
-      <div className="relative z-10 flex flex-col gap-7 p-5 sm:gap-8 sm:p-7">
-        {/* 1. 頂部：單一運動分類標籤（不重複品牌標語） */}
-        <div>
+      <div className="relative z-10 flex flex-1 flex-col justify-between gap-6 p-5 sm:p-7">
+        {/* 1. 上方區：活動分類、名稱、日期及地點 */}
+        <div className="shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
               <SportIcon
@@ -519,12 +523,12 @@ export function CountdownCard({
           </button>
         </div>
 
-        {/* 2. 水平置中大型即時倒數（單位在數字正下方，統一基準線） */}
+        {/* 2. 中央區：大型雙層即時倒數作為整張卡片的視覺焦點 */}
         <button
           type="button"
           onClick={() => onOpenDetail(activity)}
           aria-label={`查看 ${activity.title} 詳細資料與倒數`}
-          className="flex flex-col items-center justify-center py-2 text-center"
+          className="flex flex-1 flex-col items-center justify-center py-2 text-center"
         >
           <LiveCountdown
             targetDate={activity.eventDate}
@@ -547,8 +551,8 @@ export function CountdownCard({
             )}
         </button>
 
-        {/* 3. 底部：朋友參與陪伴資訊 ＋ 均衡並排之操作列（一起討論 ＋ 精簡參與狀態） */}
-        <div className="space-y-3.5">
+        {/* 3. 下方區：朋友參與陪伴資訊 ＋ 均衡並排之操作列 */}
+        <div className="shrink-0 space-y-3.5">
           <div className="flex items-center gap-2.5">
             {goingUids.length > 0 && (
               <div className="flex shrink-0 -space-x-2">

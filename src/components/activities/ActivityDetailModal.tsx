@@ -286,10 +286,10 @@ export function ActivityDetailModal({
             </div>
           )}
 
-          {/* 成員名單（預設展開） */}
+          {/* 成員名單／實際同行夥伴（預設展開） */}
           <div>
             <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">
-              成員名單
+              {activity.completed ? '實際同行夥伴' : '成員名單'}
             </p>
             <ParticipantAvatarGroup
               rsvps={activity.rsvps}
@@ -371,7 +371,7 @@ export function ActivityDetailModal({
             className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-[8px] bg-[var(--accent-track)] px-4 text-xs font-semibold text-white transition hover:bg-[var(--accent-track-hover)]"
           >
             <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-            <span>進入討論</span>
+            <span>活動討論</span>
           </button>
         </div>
       </div>

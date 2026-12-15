@@ -54,6 +54,7 @@ interface MyChallengesViewProps {
   busyRsvpId: string | null;
   initialSection?: 'upcoming' | 'completed';
   onEditProfile: () => void;
+  onOpenDetail: (activity: Activity) => void;
   onSelectRsvp: (activityId: string, status: RsvpStatus) => void;
   onOpenDiscussion: (activity: Activity) => void;
   onOpenInviteCompanion: (activity: Activity) => void;
@@ -101,6 +102,7 @@ export function MyChallengesView({
   busyRsvpId,
   initialSection = 'upcoming',
   onEditProfile,
+  onOpenDetail,
   onSelectRsvp,
   onOpenDiscussion,
   onOpenInviteCompanion,
@@ -566,7 +568,7 @@ export function MyChallengesView({
                   return (
                     <article
                       key={act.id}
-                      onClick={() => onOpenDiscussion(act)}
+                      onClick={() => onOpenDetail(act)}
                       className="cursor-pointer rounded-[12px] bg-[var(--color-bg-card)] p-3.5 transition hover:bg-neutral-50/80"
                     >
                       <div className="flex items-start justify-between gap-2.5">
@@ -736,69 +738,73 @@ export function MyChallengesView({
                       />
 
                       <article
-                        onClick={() => onOpenDiscussion(act)}
-                        className="cursor-pointer overflow-hidden rounded-[12px] bg-[var(--color-bg-card)] transition hover:bg-neutral-50/80"
+                        onClick={() => onOpenDetail(act)}
+                        className="cursor-pointer rounded-[12px] bg-[var(--color-bg-card)] p-3.5 transition hover:bg-neutral-50/80"
                       >
-                        {/* 已上傳的 16:9 紀念照片呈現於個人完成紀錄 */}
-                        {act.memoryPhotoUrl && (
-                          <div className="aspect-[16/9] w-full overflow-hidden bg-neutral-900">
-                            <img
-                              src={act.memoryPhotoUrl}
-                              alt={`${act.title} 紀念照片`}
-                              className="h-full w-full object-cover"
-                            />
-                          </div>
-                        )}
-
-                        <div className="flex items-start justify-between gap-2 p-3.5">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="tabular-nums text-xs font-semibold text-[var(--color-text-secondary)]">
-                                {formatDateOnly(act.completedAt ?? act.eventDate)}
-                              </span>
-                              <EventCategoryLabel
-                                category={act.category}
-                                customSportName={act.customSportName}
-                                title={act.title}
-                                variant="dot"
+                        <div className="flex items-start gap-3">
+                          {/* 有上傳紀念照片時，於左側顯示精簡縮圖；無照片時維持純文字卡片不留空白圖區 */}
+                          {act.memoryPhotoUrl && (
+                            <div className="h-14 w-20 shrink-0 overflow-hidden rounded-[8px] bg-neutral-900 sm:h-16 sm:w-24">
+                              <img
+                                src={act.memoryPhotoUrl}
+                                alt={`${act.title} 紀念照片`}
+                                className="h-full w-full object-cover"
                               />
-                              {isBaiyue && (
-                                <span className="rounded-[5px] bg-[var(--cat-hiking-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cat-hiking-text)]">
-                                  百岳計入
+                            </div>
+                          )}
+
+                          <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="tabular-nums text-xs font-semibold text-[var(--color-text-secondary)]">
+                                  {formatDateOnly(act.completedAt ?? act.eventDate)}
                                 </span>
+                                <EventCategoryLabel
+                                  category={act.category}
+                                  customSportName={act.customSportName}
+                                  title={act.title}
+                                  variant="dot"
+                                />
+                                {isBaiyue && (
+                                  <span className="rounded-[5px] bg-[var(--cat-hiking-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--cat-hiking-text)]">
+                                    百岳計入
+                                  </span>
+                                )}
+                              </div>
+
+                              <h4 className="mt-1 truncate text-[15px] font-bold text-[var(--color-text-primary)]">
+                                {act.title}
+                              </h4>
+
+                              {act.location && (
+                                <p className="mt-0.5 truncate text-xs text-[var(--color-text-secondary)]">
+                                  {act.location}
+                                </p>
+                              )}
+
+                              {act.completionNote && (
+                                <div className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-[6px] bg-[var(--status-success-bg)] px-2 py-1 text-xs font-semibold text-[var(--status-success)]">
+                                  <Award className="h-3.5 w-3.5 shrink-0" />
+                                  <span className="truncate">
+                                    {act.completionNote}
+                                  </span>
+                                </div>
                               )}
                             </div>
 
-                            <h4 className="mt-1 text-[15px] font-bold text-[var(--color-text-primary)]">
-                              {act.title}
-                            </h4>
-
-                            {act.location && (
-                              <p className="mt-0.5 truncate text-xs text-[var(--color-text-secondary)]">
-                                {act.location}
-                              </p>
-                            )}
-
-                            {act.completionNote && (
-                              <div className="mt-2 inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--status-success-bg)] px-2 py-1 text-xs font-semibold text-[var(--status-success)]">
-                                <Award className="h-3.5 w-3.5 shrink-0" />
-                                <span>{act.completionNote}</span>
-                              </div>
-                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenInviteCompanion(act);
+                              }}
+                              aria-label={`邀請朋友加入 ${act.title} 共同完賽`}
+                              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[8px] bg-[var(--color-bg-page)] px-2.5 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
+                            >
+                              <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                              <span className="hidden sm:inline">邀請同行</span>
+                            </button>
                           </div>
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenInviteCompanion(act);
-                            }}
-                            aria-label={`邀請朋友加入 ${act.title} 共同完賽`}
-                            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[8px] bg-[var(--color-bg-page)] px-2.5 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
-                          >
-                            <UserPlus className="h-3.5 w-3.5 shrink-0" />
-                            <span className="hidden sm:inline">邀請同行</span>
-                          </button>
                         </div>
                       </article>
                     </li>
