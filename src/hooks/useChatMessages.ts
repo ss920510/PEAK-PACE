@@ -15,6 +15,7 @@ import { db } from '../lib/firebase';
 import {
   getDemoChannelAvatar,
   getDemoChannelName,
+  getDemoChannelSummaries,
   getDemoMessages,
   sendDemoMessage,
   setDemoChannelAvatar,
@@ -39,6 +40,126 @@ export interface ChannelMeta {
   name: string | null;
   avatarType: AvatarType;
   avatarValue: string;
+}
+
+export interface ChannelSummary {
+  channelId: string;
+  name?: string | null;
+  lastMessageText: string | null;
+  lastMessageSenderName: string | null;
+  lastMessageSenderId?: string | null;
+  lastMessageAt: Date | null;
+}
+
+const READ_STORAGE_KEY = 'peak_pace_chat_last_read_v1';
+
+export function getChannelLastReadMap(): Record<string, number> {
+  try {
+    const raw = window.localStorage.getItem(READ_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function markChannelRead(channelId: string, timestampMs = Date.now()) {
+  try {
+    const map = getChannelLastReadMap();
+    map[channelId] = Math.max(map[channelId] ?? 0, timestampMs);
+    window.localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(map));
+    window.dispatchEvent(new Event('peak-pace-chat-read'));
+  } catch {
+    // 忽略瀏覽器儲存限制
+  }
+}
+
+export function useChannelSummaries(): {
+  summaries: Record<string, ChannelSummary>;
+  lastReadMap: Record<string, number>;
+} {
+  const { phase, isDemoMode } = useAuth();
+  const [summaries, setSummaries] = useState<Record<string, ChannelSummary>>({});
+  const [lastReadMap, setLastReadMap] = useState<Record<string, number>>(() =>
+    getChannelLastReadMap()
+  );
+
+  useEffect(() => {
+    const syncRead = () => setLastReadMap(getChannelLastReadMap());
+    window.addEventListener('peak-pace-chat-read', syncRead);
+    window.addEventListener('storage', syncRead);
+    return () => {
+      window.removeEventListener('peak-pace-chat-read', syncRead);
+      window.removeEventListener('storage', syncRead);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'ready') {
+      setSummaries({});
+      return;
+    }
+
+    if (isDemoMode) {
+      const update = () => {
+        const raw = getDemoChannelSummaries();
+        const mapped: Record<string, ChannelSummary> = {};
+        for (const [id, item] of Object.entries(raw)) {
+          mapped[id] = {
+            channelId: id,
+            name: getDemoChannelName(id),
+            lastMessageText: item.lastMessageText,
+            lastMessageSenderName: item.lastMessageSenderName,
+            lastMessageSenderId: item.lastMessageSenderId,
+            lastMessageAt: item.lastMessageAt,
+          };
+        }
+        setSummaries(mapped);
+      };
+      update();
+      return subscribeDemoStore(update);
+    }
+
+    if (!db) return;
+
+    const unsubscribe = onSnapshot(
+      collection(db, 'channels'),
+      (snap) => {
+        const mapped: Record<string, ChannelSummary> = {};
+        snap.docs.forEach((docSnap) => {
+          if (docSnap.id.startsWith('__')) return;
+          const d = docSnap.data();
+          mapped[docSnap.id] = {
+            channelId: docSnap.id,
+            name: typeof d.name === 'string' && d.name.trim() ? d.name.trim() : null,
+            lastMessageText:
+              typeof d.lastMessageText === 'string' && d.lastMessageText.trim()
+                ? d.lastMessageText.trim()
+                : null,
+            lastMessageSenderName:
+              typeof d.lastMessageSenderName === 'string' &&
+              d.lastMessageSenderName.trim()
+                ? d.lastMessageSenderName.trim()
+                : null,
+            lastMessageSenderId:
+              typeof d.lastMessageSenderId === 'string'
+                ? d.lastMessageSenderId
+                : null,
+            lastMessageAt: d.lastMessageAt?.toDate?.() ?? null,
+          };
+        });
+        setSummaries(mapped);
+      },
+      () => {
+        // 讀取失敗時維持空摘要
+      }
+    );
+
+    return () => unsubscribe();
+  }, [phase, isDemoMode]);
+
+  return { summaries, lastReadMap };
 }
 
 const DEFAULT_CHANNEL_AVATAR: { avatarType: AvatarType; avatarValue: string } =
@@ -239,6 +360,20 @@ export function useChatMessages(channelId: string) {
             ? payload.replyToText.slice(0, 120)
             : null,
           createdAt: serverTimestamp(),
+        });
+
+        // 同步更新頻道最後訊息摘要，供聊天室列表排序與預覽使用
+        void setDoc(
+          doc(db, 'channels', channelId),
+          {
+            lastMessageText: (text || '[照片]').slice(0, 100),
+            lastMessageSenderName: profile.displayName.slice(0, 24),
+            lastMessageSenderId: profile.uid,
+            lastMessageAt: serverTimestamp(),
+          },
+          { merge: true }
+        ).catch(() => {
+          // 忽略摘要寫入失敗，不影響訊息送出
         });
       } catch (err) {
         throw new Error(mapFirebaseErrorToZhTW(err));

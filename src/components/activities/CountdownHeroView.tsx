@@ -1,25 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Award,
-  ChevronLeft,
-  ChevronRight,
-  MapPin,
-  MessageSquare,
-  Mountain,
-  Plus,
-} from 'lucide-react';
-import {
-  SPORT_CATEGORIES,
-  getActivityCategoryDisplayName,
-  type Activity,
-  type RsvpStatus,
-  type UserProfile,
-} from '../../types/models';
-import { formatPeakBadge } from '../../data/taiwanPeaks';
+import { Award, Flag } from 'lucide-react';
+import type { Activity, RsvpStatus, UserProfile } from '../../types/models';
 import { isPastActivity } from '../../lib/dateUtils';
-import { CATEGORY_ICON_MAP } from './CategoryFilter';
-import { RsvpSelector } from './RsvpSelector';
-import { UserAvatar } from '../profile/UserAvatar';
+import { isBaiyueActivity } from '../../lib/sportMeta';
+import { CountdownCard } from '../ui/CountdownCard';
+import { CompactEventRow } from '../ui/CompactEventRow';
+import { EmptyState } from '../ui/EmptyState';
 
 interface CountdownHeroViewProps {
   activities: Activity[];
@@ -64,7 +50,12 @@ export function CountdownHeroView({
 
   const upcomingActivities = useMemo(() => {
     return activities
-      .filter((a) => !a.completed && !isPastActivity(a.eventDate))
+      .filter(
+        (a) =>
+          !a.completed &&
+          a.status !== 'cancelled' &&
+          !isPastActivity(a.eventDate)
+      )
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
   }, [activities]);
 
@@ -73,8 +64,8 @@ export function CountdownHeroView({
     const baiyueSet = new Set<string>();
     let raceCount = 0;
     for (const act of completed) {
-      if (act.category === 'hiking' && act.peakInfo?.group === 'baiyue') {
-        baiyueSet.add(act.peakInfo.name || act.id);
+      if (isBaiyueActivity(act)) {
+        baiyueSet.add(act.peakInfo?.name || act.id);
       }
       if (act.category === 'marathon' || act.category === 'harco') {
         raceCount += 1;
@@ -95,51 +86,19 @@ export function CountdownHeroView({
 
   if (!current) {
     return (
-      <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-        <div className="w-full max-w-sm rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
-          <p className="text-base font-bold text-[var(--text-primary)]">
-            目前沒有即將到來的挑戰
-          </p>
-          <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            新增下一場馬拉松、百岳或 HYROX 賽事，開始全員一起倒數。
-          </p>
-          <button
-            type="button"
-            onClick={onOpenCreateActivity}
-            className="mt-4 inline-flex min-h-[42px] items-center gap-1.5 rounded-[8px] bg-[var(--accent-track)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-track-hover)]"
-          >
-            <Plus className="h-4 w-4" />
-            新增活動
-          </button>
-        </div>
+      <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-5">
+        <EmptyState
+          icon={Flag}
+          title="目前沒有即將到來的挑戰"
+          description="新增下一場馬拉松、百岳、HYROX 或游泳賽事，開始與夥伴一起倒數。"
+          actionLabel="新增活動"
+          onAction={onOpenCreateActivity}
+        />
       </div>
     );
   }
 
   const countdown = computeCountdownParts(current.eventDate, nowMs);
-  const catMeta = SPORT_CATEGORIES[current.category];
-  const CategoryIcon = CATEGORY_ICON_MAP[current.category];
-  const displayCategory = getActivityCategoryDisplayName(
-    current.category,
-    current.customSportName
-  );
-
-  const goingUids = Object.entries(current.rsvps)
-    .filter(([, entry]) => entry.status === 'going')
-    .map(([uid]) => uid);
-
-  const rsvpCounts: Record<RsvpStatus, number> = {
-    going: 0,
-    maybe: 0,
-    not_going: 0,
-  };
-  for (const entry of Object.values(current.rsvps)) {
-    if (entry.status in rsvpCounts) {
-      rsvpCounts[entry.status] += 1;
-    }
-  }
-
-  const myStatus = current.rsvps[currentUid]?.status;
   const hasMultiple = upcomingActivities.length > 1;
 
   const handlePrev = () => {
@@ -176,217 +135,69 @@ export function CountdownHeroView({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col justify-between px-3.5 py-3 md:px-6 lg:px-8 lg:py-6">
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-[920px] flex-col justify-between gap-2.5">
-        {/* 主滿版倒數卡片（類 IG 限時動態：頂部進度條 ＋ 左右整側滿版點擊區） */}
-        <section
-          aria-label="下一場挑戰即時倒數"
-          className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[8px] border border-[var(--border-subtle)] border-l-4 border-l-[var(--accent-track)] bg-[var(--bg-card)]"
-        >
-          {/* 頂部限時動態分段條 */}
-          {hasMultiple && (
-            <div className="flex gap-1.5 px-4 pt-3 sm:px-6 sm:pt-4">
-              {upcomingActivities.map((act, idx) => (
-                <button
-                  key={act.id}
-                  type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`切換至第 ${idx + 1} 場：${act.title}`}
-                  className="group flex-1 py-1.5"
-                >
-                  <span
-                    className={`block h-[3px] w-full rounded-full transition-colors ${
-                      idx === safeIndex
-                        ? 'bg-[var(--accent-track)]'
-                        : idx < safeIndex
-                          ? 'bg-[var(--text-primary)]/40 group-hover:bg-[var(--text-primary)]/70'
-                          : 'bg-[#E5E7EB] group-hover:bg-[#D4D4D8]'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
+    <div className="mx-auto max-w-[920px] space-y-6 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
+      {/* 1. 深色品牌主視覺倒數卡片（內容自適應高度） */}
+      <CountdownCard
+        activity={current}
+        countdown={countdown}
+        currentUid={currentUid}
+        usersById={usersById}
+        currentIndex={safeIndex}
+        totalCount={upcomingActivities.length}
+        rsvpBusy={busyRsvpId === current.id}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onSelectRsvp={onSelectRsvp}
+        onOpenDetail={onOpenDetail}
+        onOpenDiscussion={onOpenDiscussion}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      />
 
-          {/* 上半部互動舞台：左右整側為滿高點擊切換區，中央為倒數與詳情區 */}
-          <div
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-            className={`relative flex flex-1 flex-col justify-between px-4 pb-3 sm:px-6 sm:pb-4 ${
-              hasMultiple ? 'pt-1.5' : 'pt-4 sm:pt-6'
-            }`}
-          >
-            {/* 左側滿高點擊區（類 IG 限時動態，整側可點） */}
-            {hasMultiple && (
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="上一場挑戰"
-                className="group absolute inset-y-0 left-0 z-10 flex w-[28%] items-center justify-start pl-1.5 text-transparent transition-colors hover:bg-[#18181B]/[0.025] active:bg-[#18181B]/[0.05] sm:w-[24%] sm:pl-2.5"
-              >
-                <ChevronLeft
-                  className="h-5 w-5 text-[#D4D4D8] transition-colors group-hover:text-[var(--text-primary)]"
-                  strokeWidth={2}
-                />
-              </button>
-            )}
-
-            {/* 右側滿高點擊區（類 IG 限時動態，整側可點） */}
-            {hasMultiple && (
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="下一場挑戰"
-                className="group absolute inset-y-0 right-0 z-10 flex w-[28%] items-center justify-end pr-1.5 text-transparent transition-colors hover:bg-[#18181B]/[0.025] active:bg-[#18181B]/[0.05] sm:w-[24%] sm:pr-2.5"
-              >
-                <ChevronRight
-                  className="h-5 w-5 text-[#D4D4D8] transition-colors group-hover:text-[var(--text-primary)]"
-                  strokeWidth={2}
-                />
-              </button>
-            )}
-
-            {/* 頂部：場次序號 ＋ 分類標籤 */}
-            <div className="pointer-events-none relative z-0 flex flex-wrap items-center gap-1.5">
-              <span className="tabular-nums text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                NEXT UP · {safeIndex + 1}/{upcomingActivities.length}
-              </span>
-              <span
-                style={{
-                  backgroundColor: catMeta.bgVar,
-                  color: catMeta.textVar,
-                }}
-                className="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-xs font-semibold"
-              >
-                <CategoryIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
-                <span>{displayCategory}</span>
-              </span>
-              {current.category === 'hiking' && current.peakInfo && (
-                <span
-                  style={{
-                    backgroundColor: 'var(--cat-hiking-bg)',
-                    color: 'var(--cat-hiking-text)',
-                  }}
-                  className="tabular-nums hidden items-center gap-1 rounded-[6px] px-2 py-0.5 text-xs font-medium sm:inline-flex"
-                >
-                  <Mountain className="h-3 w-3 shrink-0" strokeWidth={1.9} />
-                  <span>{formatPeakBadge(current.peakInfo)}</span>
-                </span>
-              )}
-            </div>
-
-            {/* 中央核心：超大倒數時間 ＋ 活動名稱與地點（點擊開啟完整活動資料） */}
-            <div className="my-auto flex justify-center py-4 sm:py-6">
-              <button
-                type="button"
-                onClick={() => onOpenDetail(current)}
-                aria-label={`查看 ${current.title} 詳細資料`}
-                className="relative z-20 inline-flex max-w-full flex-col items-center rounded-[8px] px-3 py-4 text-center transition hover:bg-[var(--bg-page)]/80 sm:px-6 sm:py-5"
-              >
-                <div className="tabular-nums flex items-baseline justify-center gap-3 sm:gap-6">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-[68px] font-black leading-none tracking-tight text-[var(--accent-track)] sm:text-[96px]">
-                      {countdown.days}
-                    </span>
-                    <span className="text-base font-bold text-[var(--text-secondary)] sm:text-xl">
-                      天
-                    </span>
-                  </div>
-
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold leading-none tracking-tight text-[var(--text-primary)] sm:text-6xl">
-                      {String(countdown.hours).padStart(2, '0')}
-                    </span>
-                    <span className="text-sm font-bold text-[var(--text-secondary)] sm:text-base">
-                      時
-                    </span>
-                  </div>
-
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold leading-none tracking-tight text-[var(--text-primary)] sm:text-6xl">
-                      {String(countdown.minutes).padStart(2, '0')}
-                    </span>
-                    <span className="text-sm font-bold text-[var(--text-secondary)] sm:text-base">
-                      分
-                    </span>
-                  </div>
-                </div>
-
-                {/* 活動名稱 */}
-                <h2 className="mt-4 line-clamp-2 text-xl font-bold leading-snug text-[var(--text-primary)] sm:mt-5 sm:text-3xl">
-                  {current.title}
-                </h2>
-
-                {/* 地點 */}
-                <div className="mt-2 inline-flex max-w-full items-center justify-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] sm:mt-2.5 sm:text-base">
-                  <MapPin className="h-4 w-4 shrink-0 text-[var(--accent-track)]" />
-                  <span className="truncate">{current.location}</span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* 底部區塊：兄弟頭貼 ＋ 狀態快捷切換 ＋ 進入討論 */}
-          <div className="space-y-3 border-t border-[var(--border-subtle)] px-4 pb-4 pt-3.5 sm:px-6 sm:pb-6">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                {goingUids.length > 0 && (
-                  <div className="flex -space-x-2">
-                    {goingUids.slice(0, 6).map((uid) => (
-                      <UserAvatar
-                        key={uid}
-                        user={usersById[uid]}
-                        size="sm"
-                        className="ring-2 ring-white"
-                      />
-                    ))}
-                    {goingUids.length > 6 && (
-                      <span className="tabular-nums inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[11px] font-bold text-[var(--text-primary)] ring-2 ring-white">
-                        +{goingUids.length - 6}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <span className="tabular-nums whitespace-nowrap text-xs font-semibold text-[var(--text-primary)]">
-                  已有{' '}
-                  <span className="text-[var(--accent-track)]">
-                    {goingUids.length}
-                  </span>{' '}
-                  人準備開衝
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onOpenDiscussion(current)}
-                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[var(--border-subtle)] bg-white px-3 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#D4D4D8] hover:bg-[var(--bg-page)]"
-              >
-                <MessageSquare className="h-3.5 w-3.5" />
-                <span>進入討論</span>
-              </button>
-            </div>
-
-            <RsvpSelector
-              currentStatus={myStatus}
-              disabled={busyRsvpId === current.id}
-              counts={rsvpCounts}
-              onSelect={(status) => onSelectRsvp(current.id, status)}
-            />
-          </div>
-        </section>
-
-        {/* 底部角落低調團隊累積成就列 */}
-        <footer className="tabular-nums flex shrink-0 items-center justify-between gap-2 px-1 text-[11px] text-[var(--text-secondary)]">
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <Award className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
-            團隊已完賽 {teamStats.totalCompleted} 場
+      {/* 2. 即將到來的挑戰清單（一覽近期多場活動） */}
+      <section aria-label="即將到來的挑戰" className="space-y-3">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
+            即將到來的挑戰
+          </h3>
+          <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
+            共 {upcomingActivities.length} 場
           </span>
-          <span className="truncate">
-            百岳 {teamStats.baiyueCompleted} 座 · 馬拉松/HYROX{' '}
+        </div>
+
+        <div className="space-y-2.5">
+          {upcomingActivities.map((act, idx) => (
+            <CompactEventRow
+              key={act.id}
+              activity={act}
+              currentUid={currentUid}
+              usersById={usersById}
+              isActive={idx === safeIndex}
+              onClick={() => {
+                if (idx === safeIndex) {
+                  onOpenDetail(act);
+                } else {
+                  setActiveIndex(idx);
+                }
+              }}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* 3. 低調團隊累積成就列 */}
+      {teamStats.totalCompleted > 0 && (
+        <footer className="tabular-nums flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-[var(--color-bg-card)] px-4 py-3 text-xs text-[var(--color-text-secondary)]">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-text-primary)]">
+            <Award className="h-4 w-4 shrink-0 text-[var(--color-brand)]" strokeWidth={2} />
+            團隊已累積完賽 {teamStats.totalCompleted} 場
+          </span>
+          <span>
+            百岳 {teamStats.baiyueCompleted} 座 · 馬拉松／HYROX{' '}
             {teamStats.raceCompleted} 場
           </span>
         </footer>
-      </div>
+      )}
     </div>
   );
 }

@@ -1,19 +1,12 @@
-import { useMemo, useState } from 'react';
-import {
-  CalendarDays,
-  Eye,
-  Filter,
-  List,
-  MessageSquare,
-  Plus,
-  Timer,
-  UserCheck,
-} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Filter, List, MessageSquare, X } from 'lucide-react';
 import { useAuth } from './contexts/AuthContext';
 import { useUsers } from './contexts/UsersContext';
 import { useActivities } from './hooks/useActivities';
+import { useChannelSummaries } from './hooks/useChatMessages';
 import {
   LOBBY_CHANNEL_ID,
+  SPORT_CATEGORIES,
   getActivityChannelId,
   type Activity,
   type ActivityFormInput,
@@ -24,11 +17,18 @@ import {
   isPastActivity,
   toDateInputValue,
 } from './lib/dateUtils';
+import { isSwimmingActivity } from './lib/sportMeta';
 import { findBaiyueIdByPeakInfo } from './data/taiwanPeaks';
 import { clearDemoChannelMessages } from './lib/demoStore';
 import { getLineShareUrl } from './lib/errorMessages';
 import { LoginGate } from './components/auth/LoginGate';
-import { MobileTabBar, type MainTab } from './components/layout/MobileTabBar';
+import { AppHeader } from './components/ui/AppHeader';
+import {
+  BottomNavigation,
+  type MainTab,
+} from './components/ui/BottomNavigation';
+import { LoadingSkeleton } from './components/ui/LoadingSkeleton';
+import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { CalendarView } from './components/activities/CalendarView';
 import { ActivityDetailModal } from './components/activities/ActivityDetailModal';
 import { ActivityFormModal } from './components/activities/ActivityFormModal';
@@ -40,14 +40,12 @@ import {
   type TimelineFilters,
 } from './components/activities/FilterModal';
 import { CountdownHeroView } from './components/activities/CountdownHeroView';
-import { TeamStatsBar } from './components/activities/TeamStatsBar';
 import { CompleteActivityModal } from './components/activities/CompleteActivityModal';
 import { InviteCompanionModal } from './components/activities/InviteCompanionModal';
 import { MyChallengesView } from './components/profile/MyChallengesView';
 import { ChatPanel } from './components/chat/ChatPanel';
 import { ChatChannelList } from './components/chat/ChatChannelList';
 import { ProfileModal } from './components/profile/ProfileModal';
-import { UserAvatar } from './components/profile/UserAvatar';
 
 export function App() {
   const {
@@ -73,8 +71,24 @@ export function App() {
     inviteCompletionCompanion,
     respondCompletionInvite,
   } = useActivities();
+  const { summaries: chatSummaries, lastReadMap } = useChannelSummaries();
 
-  // 預設首頁為「倒數」
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  useEffect(() => {
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => setIsOffline(false);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+
+  // 預設首頁為「挑戰（倒數）」
   const [activeTab, setActiveTab] = useState<MainTab>('countdown');
   const [filters, setFilters] = useState<TimelineFilters>(
     DEFAULT_TIMELINE_FILTERS
@@ -124,6 +138,14 @@ export function App() {
   const [copiedShare, setCopiedShare] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  // 統一確認對話框狀態（取代原生 window.confirm）
+  const [pendingConfirm, setPendingConfirm] = useState<
+    | { kind: 'delete_activity'; activity: Activity }
+    | { kind: 'delete_thread'; activity: Activity }
+    | null
+  >(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => {
@@ -144,7 +166,7 @@ export function App() {
     [filters]
   );
 
-  // 「活動」日曆套用篩選視窗條件
+  // 「活動」清單與日曆套用篩選視窗條件
   const calendarActivities = useMemo(() => {
     return activities.filter((act) => {
       if (filters.status === 'upcoming') {
@@ -153,7 +175,14 @@ export function App() {
         if (!act.completed && !isPastActivity(act.eventDate)) return false;
       }
 
-      if (filters.category !== 'all' && act.category !== filters.category) {
+      if (filters.category === 'swimming') {
+        if (!isSwimmingActivity(act.category, act.customSportName, act.title)) {
+          return false;
+        }
+      } else if (
+        filters.category !== 'all' &&
+        act.category !== filters.category
+      ) {
         return false;
       }
       if (
@@ -190,6 +219,26 @@ export function App() {
     () => activities.filter((a) => !deletedThreadIds.includes(a.id)),
     [activities, deletedThreadIds]
   );
+
+  // 計算底部導覽列「聊天室」未讀頻道總數
+  const unreadChatCount = useMemo(() => {
+    if (!profile) return 0;
+    const channelIds = [
+      LOBBY_CHANNEL_ID,
+      ...chatThreadActivities.map((a) => getActivityChannelId(a.id)),
+    ];
+    let count = 0;
+    for (const cid of channelIds) {
+      const summary = chatSummaries[cid];
+      if (!summary?.lastMessageAt) continue;
+      if (summary.lastMessageSenderId === profile.uid) continue;
+      const lastRead = lastReadMap[cid] ?? 0;
+      if (summary.lastMessageAt.getTime() > lastRead) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [profile, chatThreadActivities, chatSummaries, lastReadMap]);
 
   if (phase !== 'ready' || !profile) {
     return <LoginGate />;
@@ -244,26 +293,56 @@ export function App() {
     }
   };
 
-  const handleDeleteThread = (activity: Activity) => {
-    const confirmed = window.confirm(
-      `確定要刪除「${activity.title}」的討論串嗎？（不會刪除活動本身，之後仍可從活動詳情重新開啟討論）`
-    );
-    if (!confirmed) return;
+  const handleRequestDeleteThread = (activity: Activity) => {
+    setPendingConfirm({ kind: 'delete_thread', activity });
+  };
 
-    if (!deletedThreadIds.includes(activity.id)) {
-      persistDeletedThreads([...deletedThreadIds, activity.id]);
+  const handleRequestDeleteActivity = (activity: Activity) => {
+    setPendingConfirm({ kind: 'delete_activity', activity });
+  };
+
+  const handleExecuteConfirm = async () => {
+    if (!pendingConfirm) return;
+    setConfirmBusy(true);
+    try {
+      if (pendingConfirm.kind === 'delete_thread') {
+        const activity = pendingConfirm.activity;
+        if (!deletedThreadIds.includes(activity.id)) {
+          persistDeletedThreads([...deletedThreadIds, activity.id]);
+        }
+        if (isDemoMode) {
+          clearDemoChannelMessages(getActivityChannelId(activity.id));
+        }
+        if (selectedActivityId === activity.id) {
+          setSelectedActivityId(null);
+          setActiveChannelType('lobby');
+          setMobileChatView('list');
+        }
+        if (mobileThreadActivityId === activity.id) {
+          setMobileThreadActivityId(null);
+        }
+        showToast(`已移除「${activity.title}」討論串`);
+      } else {
+        const activity = pendingConfirm.activity;
+        await deleteActivity(activity.id);
+        if (selectedActivityId === activity.id) {
+          setSelectedActivityId(null);
+          setActiveChannelType('lobby');
+        }
+        if (mobileThreadActivityId === activity.id) {
+          setMobileThreadActivityId(null);
+        }
+        if (countdownDetailActivityId === activity.id) {
+          setCountdownDetailActivityId(null);
+        }
+        showToast('已刪除活動');
+      }
+      setPendingConfirm(null);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : '操作失敗');
+    } finally {
+      setConfirmBusy(false);
     }
-    if (isDemoMode) {
-      clearDemoChannelMessages(getActivityChannelId(activity.id));
-    }
-    if (selectedActivityId === activity.id) {
-      setSelectedActivityId(null);
-      setActiveChannelType('lobby');
-    }
-    if (mobileThreadActivityId === activity.id) {
-      setMobileThreadActivityId(null);
-    }
-    showToast(`已刪除「${activity.title}」討論串`);
   };
 
   const handleFormSubmit = async (input: ActivityFormInput) => {
@@ -274,7 +353,7 @@ export function App() {
       const newId = await createActivity(input);
       setSelectedActivityId(newId);
       setFilters(DEFAULT_TIMELINE_FILTERS);
-      showToast('已新增至活動日曆');
+      showToast('已新增活動');
     }
   };
 
@@ -338,26 +417,6 @@ export function App() {
     }
   };
 
-  const handleDeleteActivity = async (activity: Activity) => {
-    const confirmed = window.confirm(
-      `確定要刪除「${activity.title}」嗎？刪除後無法復原。`
-    );
-    if (!confirmed) return;
-    try {
-      await deleteActivity(activity.id);
-      if (selectedActivityId === activity.id) {
-        setSelectedActivityId(null);
-        setActiveChannelType('lobby');
-      }
-      if (mobileThreadActivityId === activity.id) {
-        setMobileThreadActivityId(null);
-      }
-      showToast('已刪除活動');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : '刪除失敗');
-    }
-  };
-
   const activeRightChannelId =
     activeChannelType === 'activity' && selectedDesktopActivity
       ? getActivityChannelId(selectedDesktopActivity.id)
@@ -366,7 +425,7 @@ export function App() {
   const activeRightTitle =
     activeChannelType === 'activity' && selectedDesktopActivity
       ? selectedDesktopActivity.title
-      : '聊天室';
+      : '群組聊天大廳';
 
   const activeRightSubtitle =
     activeChannelType === 'activity' && selectedDesktopActivity
@@ -376,124 +435,76 @@ export function App() {
   const desktopMainTab: 'countdown' | 'activities' | 'mine' =
     activeTab === 'chat' ? 'countdown' : activeTab;
 
+  const openCreateModal = (dateKey: string | null = null) => {
+    setEditingActivity(null);
+    setFormInitialDate(dateKey);
+    setFormOpen(true);
+  };
+
+  // 作用中篩選標籤清單
+  const activeFilterChips: Array<{
+    key: string;
+    label: string;
+    onRemove: () => void;
+  }> = [];
+  if (filters.status !== 'all') {
+    activeFilterChips.push({
+      key: 'status',
+      label: filters.status === 'upcoming' ? '即將到來' : '已完賽',
+      onRemove: () => setFilters((prev) => ({ ...prev, status: 'all' })),
+    });
+  }
+  if (filters.category !== 'all') {
+    activeFilterChips.push({
+      key: 'category',
+      label:
+        filters.category === 'swimming'
+          ? '游泳'
+          : filters.category === 'hiking'
+            ? '登山'
+            : SPORT_CATEGORIES[filters.category].label,
+      onRemove: () => setFilters((prev) => ({ ...prev, category: 'all' })),
+    });
+  }
+  if (filters.year !== 'all') {
+    activeFilterChips.push({
+      key: 'year',
+      label: `${filters.year} 年`,
+      onRemove: () => setFilters((prev) => ({ ...prev, year: 'all' })),
+    });
+  }
+
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg-page)] text-[var(--text-primary)]">
-      {/* 本機預覽模式精簡提示條 */}
-      {isDemoMode && (
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--text-primary)] px-3.5 py-1 text-[11px] text-white">
-          <span className="flex min-w-0 items-center gap-1.5 truncate">
-            <Eye className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">
-              本機預覽模式（設定 .env.local 啟用多人同步）
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={exitDemoMode}
-            className="shrink-0 rounded-[6px] border border-zinc-600 px-2 py-0.5 text-[11px] font-medium text-zinc-200 hover:bg-zinc-800"
-          >
-            設定
-          </button>
-        </div>
-      )}
-
-      {/* 極簡頂部工具列 */}
-      <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 safe-pt lg:px-6">
-        <div className="flex min-w-0 items-center gap-5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('countdown')}
-            aria-label="回到首頁倒數"
-            className="inline-flex min-w-0 items-center gap-2 text-left transition hover:opacity-80"
-          >
-            <img
-              src={`${import.meta.env.BASE_URL}icons/icon.svg`}
-              alt=""
-              className="h-7 w-7 shrink-0 rounded-[6px]"
-            />
-            <span
-              style={{ letterSpacing: '0.06em' }}
-              className="truncate text-base font-bold text-[var(--text-primary)] sm:text-lg"
-            >
-              PEAK &amp; PACE
-            </span>
-          </button>
-
-          {/* 桌機版主分頁切換（倒數 / 活動 / 我的；右側常駐聊天室） */}
-          <nav
-            aria-label="桌機主分頁"
-            className="hidden items-center gap-1 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-page)] p-0.5 lg:inline-flex"
-          >
-            {(
-              [
-                { key: 'countdown', label: '倒數', icon: Timer },
-                { key: 'activities', label: '活動', icon: CalendarDays },
-                { key: 'mine', label: '我的', icon: UserCheck },
-              ] as const
-            ).map(({ key, label, icon: Icon }) => {
-              const active = desktopMainTab === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setActiveTab(key)}
-                  className={`inline-flex min-h-[32px] items-center gap-1.5 whitespace-nowrap rounded-[6px] px-3 text-xs font-semibold transition ${
-                    active
-                      ? 'border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--accent-track)]'
-                      : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setEditingActivity(null);
-              setFormInitialDate(null);
-              setFormOpen(true);
-            }}
-            className="inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-[8px] bg-[var(--accent-track)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-track-hover)] sm:px-3.5 sm:text-sm"
-          >
-            <Plus className="h-4 w-4 shrink-0" strokeWidth={2.2} />
-            <span>新增活動</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setProfileModalOpen(true)}
-            aria-label="個人頭貼與設定"
-            className="inline-flex min-h-[38px] items-center gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-white py-1 pl-1 pr-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#D4D4D8]"
-          >
-            <UserAvatar user={profile} size="xs" />
-            <span className="hidden max-w-[96px] truncate sm:inline">
-              {profile.displayName}
-            </span>
-          </button>
-        </div>
-      </header>
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--color-bg-page)] text-[var(--color-text-primary)]">
+      {/* 精簡共用 Header */}
+      <AppHeader
+        activeTab={activeTab}
+        desktopMainTab={desktopMainTab}
+        profile={profile}
+        isDemoMode={isDemoMode}
+        isOffline={isOffline}
+        onExitDemoMode={exitDemoMode}
+        onChangeTab={(tab) => {
+          setActiveTab(tab);
+          if (tab === 'chat') setMobileChatView('list');
+        }}
+        onOpenCreateActivity={() => openCreateModal(null)}
+        onOpenProfileModal={() => setProfileModalOpen(true)}
+      />
 
       {/* 主內容工作區 */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* 左側／主內容區（獨立捲動容器） */}
+        {/* 左側／主內容區 */}
         <main
           className={`min-h-0 flex-1 flex-col overflow-hidden ${
             activeTab === 'chat' ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          {/* 分頁 1：滿版倒數首頁 */}
+          {/* 分頁 1：挑戰（倒數首頁 ＋ 即將到來的挑戰清單） */}
           {desktopMainTab === 'countdown' && (
-            <div className="h-full min-h-0 flex-1 overflow-hidden pb-[calc(52px+min(env(safe-area-inset-bottom,0px),8px))] lg:pb-0">
+            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto main-bottom-pad lg:pb-6">
               {activitiesLoading ? (
-                <div className="flex h-full items-center justify-center p-4 lg:px-8 lg:py-6">
-                  <div className="h-64 w-full max-w-[920px] animate-pulse rounded-[8px] border border-[var(--border-subtle)] bg-white" />
-                </div>
+                <LoadingSkeleton variant="hero" />
               ) : (
                 <CountdownHeroView
                   activities={activities}
@@ -503,38 +514,55 @@ export function App() {
                   onSelectRsvp={handleRsvp}
                   onOpenDetail={(act) => setCountdownDetailActivityId(act.id)}
                   onOpenDiscussion={handleOpenDiscussion}
-                  onOpenCreateActivity={() => {
-                    setEditingActivity(null);
-                    setFormInitialDate(null);
-                    setFormOpen(true);
-                  }}
+                  onOpenCreateActivity={() => openCreateModal(null)}
                 />
               )}
             </div>
           )}
 
-          {/* 分頁 2：活動（純日曆檢視 ＋ 精簡戰績列 ＋ 篩選按鈕） */}
+          {/* 分頁 2：活動（預設清單檢視 ＋ 精簡月曆 ＋ 作用中篩選標籤） */}
           {desktopMainTab === 'activities' && (
-            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-3 md:px-6 lg:px-8 lg:py-6">
-              <div className="mx-auto max-w-[920px] space-y-3">
-                {/* 精簡頂部列：活動日曆標題 ＋ 篩選按鈕 */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-bold text-[var(--text-primary)] sm:text-base">
-                      活動日曆
-                    </h2>
-                    <span className="tabular-nums text-xs text-[var(--text-secondary)]">
-                      點擊空白日期新增・點擊活動看詳情
-                    </span>
+            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-4 main-bottom-pad sm:px-5 lg:px-8 lg:py-6">
+              <div className="mx-auto max-w-[920px] space-y-4">
+                {/* 頂部篩選控制列 */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    {activeFilterChips.length > 0 ? (
+                      <>
+                        {activeFilterChips.map((chip) => (
+                          <button
+                            key={chip.key}
+                            type="button"
+                            onClick={chip.onRemove}
+                            aria-label={`移除篩選條件：${chip.label}`}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-[8px] bg-[var(--color-text-primary)] px-2.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
+                          >
+                            <span>{chip.label}</span>
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setFilters(DEFAULT_TIMELINE_FILTERS)}
+                          className="min-h-[34px] px-2 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                        >
+                          清除全部
+                        </button>
+                      </>
+                    ) : (
+                      <p className="text-xs font-medium text-[var(--color-text-secondary)]">
+                        探索群組挑戰、確認截止日與報名狀態
+                      </p>
+                    )}
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setFilterModalOpen(true)}
-                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 text-xs font-semibold transition ${
+                    className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3.5 text-xs font-semibold transition ${
                       activeFilterCount > 0
-                        ? 'border-[var(--text-primary)] bg-[var(--bg-card)] text-[var(--text-primary)]'
-                        : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:border-[#D4D4D8]'
+                        ? 'border-[var(--color-text-primary)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)]'
                     }`}
                   >
                     <Filter className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
@@ -543,23 +571,17 @@ export function App() {
                         ? `篩選 (${activeFilterCount})`
                         : '篩選'}
                     </span>
-                    {activeFilterCount > 0 && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-track)]" />
-                    )}
                   </button>
                 </div>
 
-                {/* 精簡團隊戰績列 */}
-                {!activitiesLoading && <TeamStatsBar activities={activities} />}
-
                 {activitiesError && (
-                  <div className="rounded-[8px] border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[var(--alert-deadline)]">
+                  <div className="rounded-[12px] bg-[var(--status-danger-bg)] px-4 py-3 text-xs font-medium text-[var(--status-danger)]">
                     {activitiesError}
                   </div>
                 )}
 
                 {activitiesLoading ? (
-                  <div className="h-96 animate-pulse rounded-[8px] border border-[var(--border-subtle)] bg-white" />
+                  <LoadingSkeleton variant="list" />
                 ) : (
                   <CalendarView
                     activities={calendarActivities}
@@ -573,49 +595,50 @@ export function App() {
                     onOpenInviteCompanion={(act) =>
                       setInvitingActivityId(act.id)
                     }
-                    onCreateOnDate={(dateKey) => {
-                      setEditingActivity(null);
-                      setFormInitialDate(dateKey);
-                      setFormOpen(true);
-                    }}
+                    onCreateOnDate={(dateKey) => openCreateModal(dateKey)}
                     onEdit={(act) => {
                       setEditingActivity(act);
                       setFormInitialDate(null);
                       setFormOpen(true);
                     }}
-                    onDelete={handleDeleteActivity}
+                    onDelete={handleRequestDeleteActivity}
                   />
                 )}
               </div>
             </div>
           )}
 
-          {/* 分頁 4（桌機第 3）：我的 */}
+          {/* 分頁 4（桌機第 3）：我的（個人運動成就中心） */}
           {desktopMainTab === 'mine' && (
-            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-3.5 pb-24 pt-3.5 md:px-6 lg:px-8 lg:py-6">
-              <MyChallengesView
-                profile={profile}
-                usersById={usersById}
-                activities={activities}
-                busyRsvpId={busyRsvpId}
-                onEditProfile={() => setProfileModalOpen(true)}
-                onSelectRsvp={handleRsvp}
-                onOpenDiscussion={handleOpenDiscussion}
-                onOpenInviteCompanion={(act) => setInvitingActivityId(act.id)}
-                onRespondCompletionInvite={handleRespondInvite}
-                onUpdateCompletedBaiyue={updateCompletedBaiyue}
-                onUpdateCompletedMajors={updateCompletedMajors}
-              />
+            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-4 main-bottom-pad sm:px-5 lg:px-8 lg:py-6">
+              {activitiesLoading ? (
+                <LoadingSkeleton variant="profile" />
+              ) : (
+                <MyChallengesView
+                  profile={profile}
+                  usersById={usersById}
+                  activities={activities}
+                  busyRsvpId={busyRsvpId}
+                  onEditProfile={() => setProfileModalOpen(true)}
+                  onSelectRsvp={handleRsvp}
+                  onOpenDiscussion={handleOpenDiscussion}
+                  onOpenInviteCompanion={(act) => setInvitingActivityId(act.id)}
+                  onRespondCompletionInvite={handleRespondInvite}
+                  onUpdateCompletedBaiyue={updateCompletedBaiyue}
+                  onUpdateCompletedMajors={updateCompletedMajors}
+                />
+              )}
             </div>
           )}
         </main>
 
-        {/* 手機版與平板分頁 3：聊天室（列表包含群組大廳與所有活動個別討論串，點選進入對話） */}
+        {/* 手機與平板分頁 3：聊天室 */}
         {activeTab === 'chat' && (
-          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(52px+min(env(safe-area-inset-bottom,0px),8px))] lg:hidden">
+          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:hidden">
             {mobileChatView === 'list' ? (
               <ChatChannelList
                 activities={chatThreadActivities}
+                currentUid={profile.uid}
                 memberCount={memberCount}
                 activeChannelId={activeRightChannelId}
                 onSelectLobby={() => {
@@ -627,7 +650,7 @@ export function App() {
                   setActiveChannelType('activity');
                   setMobileChatView('room');
                 }}
-                onDeleteThread={handleDeleteThread}
+                onDeleteThread={handleRequestDeleteThread}
               />
             ) : (
               <ChatPanel
@@ -635,21 +658,26 @@ export function App() {
                 title={activeRightTitle}
                 subtitle={activeRightSubtitle}
                 onBack={() => setMobileChatView('list')}
+                onDeleteThread={
+                  activeChannelType === 'activity' && selectedDesktopActivity
+                    ? () => handleRequestDeleteThread(selectedDesktopActivity)
+                    : undefined
+                }
               />
             )}
           </section>
         )}
 
-        {/* 桌機版：右側常駐聊天面板（clamp(320px, 28vw, 400px)，獨立捲動） */}
-        <aside className="hidden min-h-0 w-[clamp(320px,28vw,400px)] shrink-0 flex-col overflow-hidden border-l border-[var(--border-subtle)] bg-[var(--bg-card)] lg:flex">
-          <div className="grid shrink-0 grid-cols-2 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] p-2">
+        {/* 桌機版右側常駐聊天面板 */}
+        <aside className="hidden min-h-0 w-[clamp(320px,28vw,400px)] shrink-0 flex-col overflow-hidden border-l border-[var(--color-border)] bg-[var(--color-bg-card)] lg:flex">
+          <div className="grid shrink-0 grid-cols-2 gap-1.5 border-b border-[var(--color-border)] bg-[var(--color-bg-page)] p-2">
             <button
               type="button"
               onClick={() => setDesktopChatView('list')}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] px-3 text-xs font-semibold transition ${
+              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-semibold transition ${
                 desktopChatView === 'list'
-                  ? 'bg-[var(--text-primary)] text-white'
-                  : 'text-[var(--text-secondary)] hover:bg-white hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--color-text-primary)] text-white'
+                  : 'text-[var(--color-text-secondary)] hover:bg-white hover:text-[var(--color-text-primary)]'
               }`}
             >
               <List className="h-3.5 w-3.5" />
@@ -658,10 +686,10 @@ export function App() {
             <button
               type="button"
               onClick={() => setDesktopChatView('room')}
-              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] px-3 text-xs font-semibold transition ${
+              className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 text-xs font-semibold transition ${
                 desktopChatView === 'room'
-                  ? 'bg-[var(--text-primary)] text-white'
-                  : 'text-[var(--text-secondary)] hover:bg-white hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--color-text-primary)] text-white'
+                  : 'text-[var(--color-text-secondary)] hover:bg-white hover:text-[var(--color-text-primary)]'
               }`}
             >
               <MessageSquare className="h-3.5 w-3.5" />
@@ -669,10 +697,11 @@ export function App() {
             </button>
           </div>
 
-          <div className="min-h-0 flex-1 flex flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
             {desktopChatView === 'list' ? (
               <ChatChannelList
                 activities={chatThreadActivities}
+                currentUid={profile.uid}
                 memberCount={memberCount}
                 activeChannelId={activeRightChannelId}
                 onSelectLobby={() => {
@@ -684,22 +713,28 @@ export function App() {
                   setActiveChannelType('activity');
                   setDesktopChatView('room');
                 }}
-                onDeleteThread={handleDeleteThread}
+                onDeleteThread={handleRequestDeleteThread}
               />
             ) : (
               <ChatPanel
                 channelId={activeRightChannelId}
                 title={activeRightTitle}
                 subtitle={activeRightSubtitle}
+                onDeleteThread={
+                  activeChannelType === 'activity' && selectedDesktopActivity
+                    ? () => handleRequestDeleteThread(selectedDesktopActivity)
+                    : undefined
+                }
               />
             )}
           </div>
         </aside>
       </div>
 
-      {/* 手機版底部固定 4 分頁列：倒數 | 活動 | 聊天室 | 我的 */}
-      <MobileTabBar
+      {/* 手機版底部固定 4 分頁導覽列：挑戰 | 活動 | 聊天室 | 我的 */}
+      <BottomNavigation
         activeTab={activeTab}
+        unreadChatCount={unreadChatCount}
         onChange={(tab) => {
           setActiveTab(tab);
           if (tab === 'chat') {
@@ -728,10 +763,10 @@ export function App() {
           setFormInitialDate(null);
           setFormOpen(true);
         }}
-        onDelete={handleDeleteActivity}
+        onDelete={handleRequestDeleteActivity}
       />
 
-      {/* 手機版單一項目討論串 */}
+      {/* 手機版單一活動討論串 */}
       <ActivityDetailSheet
         activity={mobileThreadActivity}
         currentUid={profile.uid}
@@ -797,11 +832,34 @@ export function App() {
         }}
       />
 
+      {/* 統一破壞性操作確認對話框 */}
+      <ConfirmDialog
+        open={pendingConfirm !== null}
+        title={
+          pendingConfirm?.kind === 'delete_thread'
+            ? '移除活動討論串'
+            : '刪除活動'
+        }
+        description={
+          pendingConfirm?.kind === 'delete_thread'
+            ? `確定要移除「${pendingConfirm.activity.title}」的討論串嗎？這不會刪除活動本身，之後仍可從活動詳情重新開啟討論。`
+            : `確定要刪除「${pendingConfirm?.activity.title ?? ''}」嗎？刪除後將無法復原。`
+        }
+        confirmLabel={
+          pendingConfirm?.kind === 'delete_thread' ? '移除討論串' : '確認刪除'
+        }
+        tone="danger"
+        busy={confirmBusy}
+        onConfirm={() => void handleExecuteConfirm()}
+        onCancel={() => setPendingConfirm(null)}
+      />
+
       {/* 精簡操作提示 */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-16 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-[8px] border border-zinc-700 bg-[var(--text-primary)] px-3.5 py-2 text-xs font-medium text-white lg:bottom-5"
+          aria-live="polite"
+          className="fixed bottom-[calc(72px+env(safe-area-inset-bottom,0px))] left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-[10px] bg-[var(--color-bg-dark)] px-4 py-2.5 text-xs font-semibold text-white shadow-lg lg:bottom-6"
         >
           {toast}
         </div>
@@ -809,5 +867,3 @@ export function App() {
     </div>
   );
 }
-
-export default App;

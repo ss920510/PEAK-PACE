@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { Waves, X } from 'lucide-react';
 import {
   SPORT_CATEGORIES,
   type Activity,
@@ -239,27 +239,54 @@ export function ActivityFormModal({
             <label className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)]">
               挑戰類型
             </label>
-            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
               {CATEGORY_KEYS.map((key) => {
                 const meta = SPORT_CATEGORIES[key];
                 const Icon = CATEGORY_ICON_MAP[key];
-                const active = category === key;
+                const isSwimQuick =
+                  category === 'other' &&
+                  /泳|swim/i.test(customSportName.trim());
+                const active =
+                  key === 'other' ? category === 'other' && !isSwimQuick : category === key;
                 return (
                   <button
                     key={key}
                     type="button"
-                    onClick={() => setCategory(key)}
-                    className={`flex min-h-[42px] items-center justify-center gap-1 whitespace-nowrap rounded-[8px] border px-2 py-2 text-xs font-semibold transition ${
+                    onClick={() => {
+                      setCategory(key);
+                      if (key === 'other' && isSwimQuick) {
+                        setCustomSportName('');
+                      }
+                    }}
+                    className={`flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border px-2 py-2 text-xs font-semibold transition ${
                       active
-                        ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-white'
-                        : 'border-[var(--border-subtle)] bg-white text-[var(--text-primary)] hover:border-[#D4D4D8]'
+                        ? 'border-[var(--color-text-primary)] bg-[var(--color-text-primary)] text-white'
+                        : 'border-[var(--color-border)] bg-white text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
-                    <span>{meta.label}</span>
+                    <span>{key === 'hiking' ? '登山' : meta.label}</span>
                   </button>
                 );
               })}
+
+              {/* 游泳快捷分類（相容既有 firestore.rules：底層寫入 other + 游泳） */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory('other');
+                  setCustomSportName('游泳');
+                }}
+                className={`flex min-h-[44px] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border px-2 py-2 text-xs font-semibold transition ${
+                  category === 'other' &&
+                  /泳|swim/i.test(customSportName.trim())
+                    ? 'border-[var(--cat-swimming-color)] bg-[var(--cat-swimming-text)] text-white'
+                    : 'border-[var(--color-border)] bg-white text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)]'
+                }`}
+              >
+                <Waves className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+                <span>游泳</span>
+              </button>
             </div>
           </div>
 

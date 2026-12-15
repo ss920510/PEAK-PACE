@@ -5,13 +5,15 @@ import {
   Check,
   Loader2,
   MessageSquare,
+  MoreHorizontal,
   Pencil,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUsers } from '../../contexts/UsersContext';
-import { useChatMessages } from '../../hooks/useChatMessages';
+import { markChannelRead, useChatMessages } from '../../hooks/useChatMessages';
 import { LOBBY_CHANNEL_ID, type ChatMessage } from '../../types/models';
 import { MessageBubble } from './MessageBubble';
 import { ChatInputBar, type ReplyDraft } from './ChatInputBar';
@@ -25,6 +27,7 @@ interface ChatPanelProps {
   subtitle?: string;
   useSafeBottom?: boolean;
   onBack?: () => void;
+  onDeleteThread?: () => void;
 }
 
 export function ChatPanel({
@@ -33,6 +36,7 @@ export function ChatPanel({
   subtitle,
   useSafeBottom = false,
   onBack,
+  onDeleteThread,
 }: ChatPanelProps) {
   const { profile } = useAuth();
   const { usersById, memberCount, addMember, renameMember, removeMember } =
@@ -52,6 +56,7 @@ export function ChatPanel({
 
   const [membersModalOpen, setMembersModalOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [replyingTo, setReplyingTo] = useState<ReplyDraft | null>(null);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
 
@@ -67,9 +72,13 @@ export function ChatPanel({
   useEffect(() => {
     setReplyingTo(null);
     setEditingTitle(false);
+    setMoreMenuOpen(false);
   }, [channelId]);
 
   useEffect(() => {
+    if (channelId) {
+      markChannelRead(channelId, Date.now());
+    }
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, channelId]);
 
@@ -210,14 +219,49 @@ export function ChatPanel({
         </div>
 
         {!editingTitle && (
-          <button
-            type="button"
-            onClick={() => setMembersModalOpen(true)}
-            className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-[var(--border-subtle)] bg-white px-2.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#D4D4D8] hover:bg-[var(--bg-page)]"
-          >
-            <Users className="h-3.5 w-3.5 shrink-0" />
-            <span>編輯成員</span>
-          </button>
+          <div className="relative flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMembersModalOpen(true)}
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[var(--color-border)] bg-white px-3 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
+            >
+              <Users className="h-3.5 w-3.5 shrink-0" />
+              <span>成員</span>
+            </button>
+
+            {!isLobby && onDeleteThread && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setMoreMenuOpen((prev) => !prev)}
+                  aria-label="聊天室更多設定"
+                  aria-expanded={moreMenuOpen}
+                  className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-[10px] border border-[var(--color-border)] bg-white text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-page)] hover:text-[var(--color-text-primary)]"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+                {moreMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-30 mt-1.5 w-40 rounded-[10px] border border-[var(--color-border)] bg-white p-1 shadow-lg"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        onDeleteThread();
+                      }}
+                      className="flex min-h-[40px] w-full items-center gap-2 rounded-[8px] px-2.5 text-left text-xs font-semibold text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                      <span>移除此討論串</span>
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         )}
       </div>
 

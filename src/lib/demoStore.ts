@@ -498,3 +498,43 @@ export function clearDemoChannelMessages(channelId: string): void {
   }
   emit();
 }
+
+export interface DemoChannelSummary {
+  channelId: string;
+  lastMessageText: string;
+  lastMessageSenderName: string;
+  lastMessageSenderId: string;
+  lastMessageAt: Date;
+  messageCount: number;
+}
+
+export function getDemoChannelSummaries(): Record<string, DemoChannelSummary> {
+  const result: Record<string, DemoChannelSummary> = {};
+  for (const msg of demoMessages) {
+    const textPreview = msg.text.trim()
+      ? msg.text.trim()
+      : msg.imageUrl
+        ? '[照片]'
+        : '';
+    const existing = result[msg.channelId];
+    if (!existing) {
+      result[msg.channelId] = {
+        channelId: msg.channelId,
+        lastMessageText: textPreview,
+        lastMessageSenderName: msg.senderNameSnapshot,
+        lastMessageSenderId: msg.senderId,
+        lastMessageAt: msg.createdAt,
+        messageCount: 1,
+      };
+    } else {
+      existing.messageCount += 1;
+      if (msg.createdAt.getTime() >= existing.lastMessageAt.getTime()) {
+        existing.lastMessageText = textPreview;
+        existing.lastMessageSenderName = msg.senderNameSnapshot;
+        existing.lastMessageSenderId = msg.senderId;
+        existing.lastMessageAt = msg.createdAt;
+      }
+    }
+  }
+  return result;
+}

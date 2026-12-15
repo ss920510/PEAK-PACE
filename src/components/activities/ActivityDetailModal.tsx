@@ -13,8 +13,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  SPORT_CATEGORIES,
-  getActivityCategoryDisplayName,
   type Activity,
   type RsvpStatus,
   type UserProfile,
@@ -25,9 +23,9 @@ import {
   formatDateOnly,
   getDeadlineCountdown,
 } from '../../lib/dateUtils';
-import { CATEGORY_ICON_MAP } from './CategoryFilter';
-import { RsvpSelector } from './RsvpSelector';
-import { RsvpAvatarGroup } from './RsvpAvatarGroup';
+import { EventCategoryLabel } from '../ui/EventCategoryLabel';
+import { ParticipationStatus } from '../ui/ParticipationStatus';
+import { ParticipantAvatarGroup } from '../ui/ParticipantAvatarGroup';
 
 interface ActivityDetailModalProps {
   activity: Activity | null;
@@ -64,12 +62,6 @@ export function ActivityDetailModal({
 }: ActivityDetailModalProps) {
   if (!activity) return null;
 
-  const catMeta = SPORT_CATEGORIES[activity.category];
-  const CategoryIcon = CATEGORY_ICON_MAP[activity.category];
-  const displayCategory = getActivityCategoryDisplayName(
-    activity.category,
-    activity.customSportName
-  );
   const myStatus = activity.rsvps[currentUid]?.status;
   const isCreator = activity.createdBy === currentUid;
   const isHiking = activity.category === 'hiking';
@@ -103,21 +95,17 @@ export function ActivityDetailModal({
         aria-modal="true"
         aria-labelledby="activity-detail-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-lg sm:rounded-[8px]"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[16px] bg-[var(--color-bg-card)] shadow-xl sm:max-w-lg sm:rounded-[16px]"
       >
         {/* 頂部標題列 */}
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] px-4 py-3.5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span
-              style={{
-                backgroundColor: catMeta.bgVar,
-                color: catMeta.textVar,
-              }}
-              className="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-xs font-semibold"
-            >
-              <CategoryIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
-              <span>{displayCategory}</span>
-            </span>
+            <EventCategoryLabel
+              category={activity.category}
+              customSportName={activity.customSportName}
+              title={activity.title}
+              size="md"
+            />
 
             {isHiking && activity.peakInfo && (
               <span
@@ -271,27 +259,29 @@ export function ActivityDetailModal({
             </div>
           )}
 
-          {/* 三態狀態切換 */}
+          {/* 三態參與意願切換 */}
           <div>
-            <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
-              我的狀態
+            <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">
+              我的群組參與意願
             </p>
-            <RsvpSelector
+            <ParticipationStatus
               currentStatus={myStatus}
               disabled={rsvpBusy}
               counts={rsvpCounts}
+              mode="expanded"
               onSelect={(status) => onSelectRsvp(activity.id, status)}
             />
           </div>
 
           {/* 成員名單（預設展開） */}
           <div>
-            <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
+            <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">
               成員名單
             </p>
-            <RsvpAvatarGroup
+            <ParticipantAvatarGroup
               rsvps={activity.rsvps}
               usersById={usersById}
+              expandable
               defaultExpanded={true}
             />
           </div>

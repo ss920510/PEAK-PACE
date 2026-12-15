@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { RotateCcw, Waves, X } from 'lucide-react';
 import { SPORT_CATEGORIES, type SportCategory } from '../../types/models';
 import { CATEGORY_ICON_MAP, type CategoryFilterValue } from './CategoryFilter';
 
 export type StatusFilterValue = 'upcoming' | 'completed' | 'all';
 export type YearFilterValue = 'all' | number;
+export type FilterCategoryValue = CategoryFilterValue | 'swimming';
 
 export interface TimelineFilters {
   status: StatusFilterValue;
-  category: CategoryFilterValue;
+  category: FilterCategoryValue;
   year: YearFilterValue;
   showHolidays: boolean;
 }
@@ -42,11 +43,12 @@ const STATUS_OPTIONS: Array<{ value: StatusFilterValue; label: string }> = [
   { value: 'all', label: '全部' },
 ];
 
-const CATEGORY_OPTIONS: CategoryFilterValue[] = [
+const CATEGORY_OPTIONS: FilterCategoryValue[] = [
   'all',
   'marathon',
   'hiking',
   'harco',
+  'swimming',
   'weight',
   'other',
 ];
@@ -145,11 +147,15 @@ export function FilterModal({
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {CATEGORY_OPTIONS.map((key) => {
                 const active = draft.category === key;
-                const Icon = CATEGORY_ICON_MAP[key];
+                const Icon = key === 'swimming' ? Waves : CATEGORY_ICON_MAP[key];
                 const label =
                   key === 'all'
                     ? '全部類型'
-                    : SPORT_CATEGORIES[key as SportCategory].label;
+                    : key === 'swimming'
+                      ? '游泳'
+                      : key === 'hiking'
+                        ? '登山'
+                        : SPORT_CATEGORIES[key as SportCategory].label;
                 return (
                   <button
                     key={key}
