@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Timer } from 'lucide-react';
+import {
+  Award,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  Timer,
+} from 'lucide-react';
 import type { Activity, RsvpStatus, UserProfile } from '../../types/models';
-import { isPastActivity } from '../../lib/dateUtils';
+import { formatDateOnly, isPastActivity } from '../../lib/dateUtils';
+import { getSportVisualMeta, isBaiyueActivity } from '../../lib/sportMeta';
 import { CountdownCard } from '../ui/CountdownCard';
-import { CompactEventRow } from '../ui/CompactEventRow';
 import { EmptyState } from '../ui/EmptyState';
-import { TeamStatsBar } from './TeamStatsBar';
+import { UserAvatar } from '../profile/UserAvatar';
 
 interface CountdownHeroViewProps {
   activities: Activity[];
@@ -60,29 +66,54 @@ export function CountdownHeroView({
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
   }, [activities]);
 
+  // 最近共同完成的挑戰（作為首頁下方的「共同回憶」區域，不重複活動清單）
+  const recentMemories = useMemo(() => {
+    return activities
+      .filter((a) => a.completed)
+      .sort(
+        (a, b) =>
+          (b.completedAt ?? b.eventDate).getTime() -
+          (a.completedAt ?? a.eventDate).getTime()
+      )
+      .slice(0, 2);
+  }, [activities]);
+
+  // 保留團隊累積統計資料，以低調溫暖的一行呈現在共同回憶下方，不成為 Dashboard 主視覺
+  const teamStats = useMemo(() => {
+    const completed = activities.filter((a) => a.completed);
+    const baiyueSet = new Set<string>();
+    let raceCount = 0;
+    for (const act of completed) {
+      if (isBaiyueActivity(act)) {
+        baiyueSet.add(act.peakInfo?.name || act.id);
+      }
+      if (act.category === 'marathon' || act.category === 'harco') {
+        raceCount += 1;
+      }
+    }
+    return {
+      totalCompleted: completed.length,
+      baiyueCompleted: baiyueSet.size,
+      raceCompleted: raceCount,
+    };
+  }, [activities]);
+
   const safeIndex =
     upcomingActivities.length > 0
       ? Math.min(activeIndex, upcomingActivities.length - 1)
       : 0;
   const current = upcomingActivities[safeIndex] ?? null;
 
-  // 下方僅顯示其餘即將到來的挑戰，避免與 Hero 卡片重複並確保筆數完全一致
-  const otherUpcoming = useMemo(() => {
-    if (!current) return [];
-    return upcomingActivities.filter((act) => act.id !== current.id);
-  }, [upcomingActivities, current]);
-
   if (!current) {
     return (
-      <div className="mx-auto max-w-[920px] space-y-5 px-4 py-6 sm:px-5">
+      <div className="mx-auto max-w-[920px] space-y-6 px-4 py-6 sm:px-5">
         <EmptyState
           icon={Timer}
-          title="目前沒有即將到來的挑戰"
-          description="新增下一場馬拉松、百岳、HYROX 或游泳賽事，開始與夥伴一起倒數。"
-          actionLabel="新增活動"
+          title="下一站要去哪裡？"
+          description="約朋友新增一場百岳、馬拉松、HYROX 或游泳挑戰，開始一起倒數。"
+          actionLabel="發起下一場挑戰"
           onAction={onOpenCreateActivity}
         />
-        <TeamStatsBar activities={activities} />
       </div>
     );
   }
@@ -124,13 +155,18 @@ export function CountdownHeroView({
   };
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-5 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
-      {/* 1. 標題列：下一場挑戰 ＋ 明確切換器 */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
-            下一場挑戰
-          </h1>
+    <div className="mx-auto max-w-[920px] space-y-6 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
+      {/* 1. 共同期待主舞台：標題 ＋ 輪播切換 ＋ 沉浸式 Hero Card */}
+      <div className="space-y-3">
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
+              下一場挑戰
+            </h1>
+            <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+              那些我們約好一起完成的挑戰
+            </p>
+          </div>
 
           {hasMultiple && (
             <div className="flex shrink-0 items-center gap-1">
@@ -169,45 +205,147 @@ export function CountdownHeroView({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         />
-      </div>
 
-      {/* 2. 其餘即將到來的挑戰（不重複 Hero 活動，筆數與實際呈現完全一致） */}
-      {otherUpcoming.length > 0 && (
-        <section aria-label="其他即將到來的挑戰" className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
-              即將到來的挑戰
-            </h2>
-            <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
-              共 {otherUpcoming.length} 場
-            </span>
-          </div>
-
-          <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-[12px] bg-[var(--color-bg-card)]">
-            {otherUpcoming.map((act) => {
-              const targetIdx = upcomingActivities.findIndex(
-                (item) => item.id === act.id
-              );
+        {/* 輪播指示點：明確呈現可左右滑動或點擊切換多場期待中的挑戰 */}
+        {hasMultiple && (
+          <div
+            role="tablist"
+            aria-label="切換即將到來的挑戰"
+            className="flex items-center justify-center gap-1.5 pt-0.5"
+          >
+            {upcomingActivities.map((act, idx) => {
+              const isSelected = idx === safeIndex;
               return (
-                <CompactEventRow
+                <button
                   key={act.id}
-                  activity={act}
-                  currentUid={currentUid}
-                  usersById={usersById}
-                  onClick={() => {
-                    if (targetIdx >= 0) {
-                      setActiveIndex(targetIdx);
-                    }
-                  }}
-                />
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-label={`切換至 ${act.title}`}
+                  onClick={() => setActiveIndex(idx)}
+                  className="flex h-6 items-center justify-center px-0.5"
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-all ${
+                      isSelected
+                        ? 'w-6 bg-[var(--color-brand)]'
+                        : 'w-1.5 bg-neutral-300 hover:bg-neutral-400'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
-        </section>
-      )}
+        )}
+      </div>
 
-      {/* 3. 團隊累積戰績（保留原有 TeamStatsBar 並精修呈現） */}
-      <TeamStatsBar activities={activities} />
+      {/* 2. 共同回憶區域（取代重複的活動清單與制式統計儀表板） */}
+      <section aria-label="最近共同回憶" className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-text-primary)]">
+            <Sparkles
+              className="h-4 w-4 text-[var(--color-brand)]"
+              strokeWidth={2}
+            />
+            <span>最近共同回憶</span>
+          </h2>
+          {teamStats.totalCompleted > 0 && (
+            <span className="tabular-nums text-xs text-[var(--color-text-secondary)]">
+              已一起完成 {teamStats.totalCompleted} 場
+            </span>
+          )}
+        </div>
+
+        {recentMemories.length === 0 ? (
+          <div className="rounded-[12px] bg-[var(--color-bg-card)] px-4 py-5 text-center text-xs text-[var(--color-text-secondary)]">
+            完成第一場挑戰後，這裡會收藏你們一起走過的共同回憶。
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {recentMemories.map((act) => {
+              const sport = getSportVisualMeta(
+                act.category,
+                act.customSportName,
+                act.title
+              );
+              const finishers = Object.entries(act.rsvps)
+                .filter(([, entry]) => entry.status === 'going')
+                .map(([uid]) => uid);
+
+              return (
+                <button
+                  key={act.id}
+                  type="button"
+                  onClick={() => onOpenDetail(act)}
+                  className="group flex w-full items-center justify-between gap-3 rounded-[12px] bg-[var(--color-bg-card)] px-4 py-3.5 text-left transition hover:bg-neutral-50"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span
+                        className="inline-flex items-center gap-1 font-semibold"
+                        style={{ color: sport.textColor }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: sport.accentColor }}
+                        />
+                        {sport.label}
+                      </span>
+                      <span className="tabular-nums text-[var(--color-text-secondary)]">
+                        {formatDateOnly(act.completedAt ?? act.eventDate)}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 truncate text-[15px] font-bold text-[var(--color-text-primary)]">
+                      {act.title}
+                    </p>
+
+                    {act.completionNote && (
+                      <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--status-success)]">
+                        <Award className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{act.completionNote}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    {finishers.length > 0 && (
+                      <div className="flex -space-x-1.5">
+                        {finishers.slice(0, 3).map((uid) => (
+                          <UserAvatar
+                            key={uid}
+                            user={usersById[uid]}
+                            size="xs"
+                            className="ring-2 ring-white"
+                          />
+                        ))}
+                      </div>
+                    )}
+                    <ChevronRight
+                      className="h-4 w-4 text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-[var(--color-text-primary)]"
+                      strokeWidth={2}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* 低調保留既有團隊統計資料，作為陪伴里程碑註腳而非儀表板 */}
+        {teamStats.totalCompleted > 0 && (
+          <p className="tabular-nums px-1 text-[11px] text-[var(--color-text-secondary)]">
+            共同足跡：累積完賽 {teamStats.totalCompleted} 場
+            {teamStats.baiyueCompleted > 0
+              ? ` · 百岳 ${teamStats.baiyueCompleted} 座`
+              : ''}
+            {teamStats.raceCompleted > 0
+              ? ` · 賽事 ${teamStats.raceCompleted} 場`
+              : ''}
+          </p>
+        )}
+      </section>
     </div>
   );
 }
