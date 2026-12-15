@@ -1,12 +1,13 @@
-const CACHE_NAME = 'peak-pace-shell-v3';
+const CACHE_NAME = 'peak-pace-shell-v5';
 const APP_SHELL_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './icons/logo.svg',
+  './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
-  './icons/icon.svg',
 ];
 
 self.addEventListener('install', (event) => {

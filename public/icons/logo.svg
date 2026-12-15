@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect width="1024" height="1024" fill="#18181B" />
+  
+  <path d="M512 248 L764 608 L652 608 L512 408 L422 536 L382 486 L296 608 L260 608 Z" fill="#FFFFFF" />
+  
+  <polygon points="260,608 690,466 710,494 344,608" fill="#FC4C02" />
+  <polygon points="392,608 726,516 742,540 468,608" fill="#FC4C02" />
+  <polygon points="516,608 754,562 764,580 578,608" fill="#FC4C02" />
+  
+  <text x="512" y="726" text-anchor="middle" fill="#FFFFFF" font-family="Inter, &#39;Helvetica Neue&#39;, Arial, sans-serif" font-weight="800" font-size="82" letter-spacing="6">PEAK &amp; PACE</text>
+</svg>

@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
-  Calendar,
   ChevronLeft,
   ChevronRight,
-  Clock,
   MapPin,
   MessageSquare,
   Mountain,
@@ -18,12 +16,7 @@ import {
   type UserProfile,
 } from '../../types/models';
 import { formatPeakBadge } from '../../data/taiwanPeaks';
-import {
-  formatActivityDateRange,
-  formatDateOnly,
-  getDeadlineCountdown,
-  isPastActivity,
-} from '../../lib/dateUtils';
+import { isPastActivity } from '../../lib/dateUtils';
 import { CATEGORY_ICON_MAP } from './CategoryFilter';
 import { RsvpSelector } from './RsvpSelector';
 import { UserAvatar } from '../profile/UserAvatar';
@@ -130,9 +123,6 @@ export function CountdownHeroView({
     current.category,
     current.customSportName
   );
-  const deadlineInfo = current.registrationDeadline
-    ? getDeadlineCountdown(current.registrationDeadline)
-    : null;
 
   const goingUids = Object.entries(current.rsvps)
     .filter(([, entry]) => entry.status === 'going')
@@ -285,86 +275,53 @@ export function CountdownHeroView({
               )}
             </div>
 
-            {/* 中央核心：點擊倒數與活動日期直接開啟活動詳細資料視窗 */}
-            <div className="my-auto flex justify-center py-3 sm:py-5">
+            {/* 中央核心：超大倒數時間 ＋ 活動名稱與地點（點擊開啟完整活動資料） */}
+            <div className="my-auto flex justify-center py-4 sm:py-6">
               <button
                 type="button"
                 onClick={() => onOpenDetail(current)}
                 aria-label={`查看 ${current.title} 詳細資料`}
-                className="relative z-20 inline-flex max-w-full flex-col items-center rounded-[8px] px-3 py-3 text-center transition hover:bg-[var(--bg-page)]/80 sm:px-5 sm:py-4"
+                className="relative z-20 inline-flex max-w-full flex-col items-center rounded-[8px] px-3 py-4 text-center transition hover:bg-[var(--bg-page)]/80 sm:px-6 sm:py-5"
               >
-                <div className="tabular-nums flex items-baseline justify-center gap-2.5 sm:gap-5">
+                <div className="tabular-nums flex items-baseline justify-center gap-3 sm:gap-6">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-5xl font-bold leading-none tracking-tight text-[var(--accent-track)] sm:text-7xl">
+                    <span className="text-[68px] font-black leading-none tracking-tight text-[var(--accent-track)] sm:text-[96px]">
                       {countdown.days}
                     </span>
-                    <span className="text-sm font-semibold text-[var(--text-secondary)] sm:text-base">
+                    <span className="text-base font-bold text-[var(--text-secondary)] sm:text-xl">
                       天
                     </span>
                   </div>
 
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-bold leading-none tracking-tight text-[var(--text-primary)] sm:text-5xl">
+                    <span className="text-4xl font-extrabold leading-none tracking-tight text-[var(--text-primary)] sm:text-6xl">
                       {String(countdown.hours).padStart(2, '0')}
                     </span>
-                    <span className="text-xs font-semibold text-[var(--text-secondary)] sm:text-sm">
+                    <span className="text-sm font-bold text-[var(--text-secondary)] sm:text-base">
                       時
                     </span>
                   </div>
 
                   <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-bold leading-none tracking-tight text-[var(--text-primary)] sm:text-5xl">
+                    <span className="text-4xl font-extrabold leading-none tracking-tight text-[var(--text-primary)] sm:text-6xl">
                       {String(countdown.minutes).padStart(2, '0')}
                     </span>
-                    <span className="text-xs font-semibold text-[var(--text-secondary)] sm:text-sm">
+                    <span className="text-sm font-bold text-[var(--text-secondary)] sm:text-base">
                       分
                     </span>
                   </div>
                 </div>
 
                 {/* 活動名稱 */}
-                <h2 className="mt-3 line-clamp-2 text-lg font-bold leading-snug text-[var(--text-primary)] sm:mt-4 sm:text-2xl">
+                <h2 className="mt-4 line-clamp-2 text-xl font-bold leading-snug text-[var(--text-primary)] sm:mt-5 sm:text-3xl">
                   {current.title}
                 </h2>
 
-                {/* 日期與地點 */}
-                <div className="tabular-nums mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)] sm:text-sm">
-                  <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
-                    <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
-                    {formatActivityDateRange(
-                      current.eventDate,
-                      current.endDate,
-                      true
-                    )}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                    <span className="max-w-[180px] truncate">{current.location}</span>
-                  </span>
+                {/* 地點 */}
+                <div className="mt-2 inline-flex max-w-full items-center justify-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] sm:mt-2.5 sm:text-base">
+                  <MapPin className="h-4 w-4 shrink-0 text-[var(--accent-track)]" />
+                  <span className="truncate">{current.location}</span>
                 </div>
-
-                {/* 報名／抽籤截止提醒（若有） */}
-                {current.registrationDeadline &&
-                  deadlineInfo &&
-                  !deadlineInfo.isExpired && (
-                    <div className="mt-2.5 flex justify-center">
-                      <span
-                        className={`tabular-nums inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold ${
-                          deadlineInfo.isUrgent
-                            ? 'border-red-200 bg-red-50 text-[var(--alert-deadline)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-secondary)]'
-                        }`}
-                      >
-                        <Clock className="h-3.5 w-3.5 shrink-0" />
-                        報名／抽籤截止：{formatDateOnly(current.registrationDeadline)}
-                        （{deadlineInfo.label}）
-                      </span>
-                    </div>
-                  )}
-
-                <p className="mt-2.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                  點擊倒數查看詳情 · 點左右兩側切換場次
-                </p>
               </button>
             </div>
           </div>
