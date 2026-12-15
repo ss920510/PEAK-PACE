@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Calendar, Clock, MapPin, MessageSquare } from 'lucide-react';
 import type { Activity, RsvpStatus, UserProfile } from '../../types/models';
 import {
@@ -15,16 +16,8 @@ import {
 import { UserAvatar } from '../profile/UserAvatar';
 import { ParticipationStatus } from './ParticipationStatus';
 
-interface CountdownParts {
-  days: number;
-  hours: number;
-  minutes: number;
-  isStarted: boolean;
-}
-
 interface CountdownCardProps {
   activity: Activity;
-  countdown: CountdownParts;
   currentUid: string;
   usersById: Record<string, UserProfile>;
   rsvpBusy: boolean;
@@ -33,6 +26,123 @@ interface CountdownCardProps {
   onOpenDiscussion: (activity: Activity) => void;
   onTouchStart?: (e: React.TouchEvent<HTMLDivElement>) => void;
   onTouchEnd?: (e: React.TouchEvent<HTMLDivElement>) => void;
+}
+
+function computeCountdownParts(targetMs: number, nowMs: number) {
+  const diffMs = Math.max(0, targetMs - nowMs);
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return { days, hours, minutes, seconds, isStarted: diffMs <= 0 };
+}
+
+/**
+ * 獨立倒數元件：僅在自身內部每秒更新，不觸發外層卡片與首頁重新渲染；
+ * 活動開始後自動停止計時，依實際活動狀態顯示對應文案。
+ */
+function LiveCountdown({
+  targetDate,
+  endDate,
+  status,
+  completed,
+}: {
+  targetDate: Date;
+  endDate?: Date | null;
+  status: Activity['status'];
+  completed?: boolean;
+}) {
+  const targetMs = targetDate.getTime();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+    if (completed || status === 'cancelled' || currentNow >= targetMs) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      const nextNow = Date.now();
+      setNowMs(nextNow);
+      if (nextNow >= targetMs) {
+        window.clearInterval(timer);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [targetMs, completed, status]);
+
+  const { days, hours, minutes, seconds, isStarted } = computeCountdownParts(
+    targetMs,
+    nowMs
+  );
+
+  if (completed || status === 'cancelled' || isStarted) {
+    const stateLabel = completed
+      ? '這場挑戰已完成'
+      : status === 'cancelled'
+        ? '此活動已取消'
+        : endDate && nowMs > endDate.getTime()
+          ? '活動已結束'
+          : '挑戰進行中，祝一切順利！';
+
+    return (
+      <div className="py-3 text-center">
+        <p className="text-xl font-bold tracking-tight text-[var(--color-brand)] sm:text-2xl">
+          {stateLabel}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-live="off"
+      className="flex max-w-full items-baseline justify-center gap-3 min-[360px]:gap-4 sm:gap-7"
+    >
+      {/* 天數：最大字級＋品牌亮橘 */}
+      <div className="flex items-baseline gap-1">
+        <span className="font-display text-[54px] font-extrabold leading-[0.84] tracking-tight text-[var(--color-brand)] min-[360px]:text-[66px] sm:text-[84px]">
+          {days}
+        </span>
+        <span className="text-xs font-semibold text-neutral-300 min-[360px]:text-sm sm:text-base">
+          天
+        </span>
+      </div>
+
+      {/* 小時：次要大型白色數字 */}
+      <div className="flex items-baseline gap-0.5 min-[360px]:gap-1">
+        <span className="font-display inline-block min-w-[2ch] text-right text-[36px] font-bold leading-[0.84] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
+          {String(hours).padStart(2, '0')}
+        </span>
+        <span className="text-xs font-semibold text-neutral-400 min-[360px]:text-sm sm:text-base">
+          時
+        </span>
+      </div>
+
+      {/* 分鐘：次要大型白色數字 */}
+      <div className="flex items-baseline gap-0.5 min-[360px]:gap-1">
+        <span className="font-display inline-block min-w-[2ch] text-right text-[36px] font-bold leading-[0.84] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
+          {String(minutes).padStart(2, '0')}
+        </span>
+        <span className="text-xs font-semibold text-neutral-400 min-[360px]:text-sm sm:text-base">
+          分
+        </span>
+      </div>
+
+      {/* 秒數：較小字級＋低視覺權重灰白色，每秒即時更新 */}
+      <div className="flex items-baseline gap-0.5">
+        <span className="font-display inline-block min-w-[2ch] text-right text-[24px] font-semibold leading-[0.84] tracking-tight text-neutral-400 min-[360px]:text-[28px] sm:text-[36px]">
+          {String(seconds).padStart(2, '0')}
+        </span>
+        <span className="text-[11px] font-medium text-neutral-500 min-[360px]:text-xs sm:text-sm">
+          秒
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function getHeroTheme(sportKey: SportVisualMeta['key']): {
@@ -266,7 +376,6 @@ function SportBackdropArtwork({
 
 export function CountdownCard({
   activity,
-  countdown,
   currentUid,
   usersById,
   rsvpBusy,
@@ -417,41 +526,19 @@ export function CountdownCard({
           </button>
         </div>
 
-        {/* 2. 水平置中大型即時倒數（無多餘水平分隔線，統一基準線與間距） */}
+        {/* 2. 水平置中大型即時倒數（含秒數獨立更新，無多餘外框與分隔線） */}
         <button
           type="button"
           onClick={() => onOpenDetail(activity)}
-          aria-label={`距離 ${activity.title} 還有 ${countdown.days} 天 ${countdown.hours} 小時 ${countdown.minutes} 分鐘`}
+          aria-label={`查看 ${activity.title} 詳細資料與倒數`}
           className="my-6 flex flex-col items-center justify-center py-2 text-center"
         >
-          <div className="flex items-baseline justify-center gap-5 sm:gap-8">
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display text-[72px] font-extrabold leading-[0.84] tracking-tight text-[var(--color-brand)] sm:text-[88px]">
-                {countdown.days}
-              </span>
-              <span className="text-sm font-semibold text-neutral-300 sm:text-base">
-                天
-              </span>
-            </div>
-
-            <div className="flex items-baseline gap-1">
-              <span className="font-display text-[48px] font-bold leading-[0.84] tracking-tight text-white sm:text-[58px]">
-                {String(countdown.hours).padStart(2, '0')}
-              </span>
-              <span className="text-sm font-semibold text-neutral-400 sm:text-base">
-                時
-              </span>
-            </div>
-
-            <div className="flex items-baseline gap-1">
-              <span className="font-display text-[48px] font-bold leading-[0.84] tracking-tight text-white sm:text-[58px]">
-                {String(countdown.minutes).padStart(2, '0')}
-              </span>
-              <span className="text-sm font-semibold text-neutral-400 sm:text-base">
-                分
-              </span>
-            </div>
-          </div>
+          <LiveCountdown
+            targetDate={activity.eventDate}
+            endDate={activity.endDate}
+            status={activity.status}
+            completed={activity.completed}
+          />
 
           {activity.registrationDeadline &&
             deadlineInfo &&

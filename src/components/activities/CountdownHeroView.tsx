@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Award,
   ChevronLeft,
@@ -23,15 +23,6 @@ interface CountdownHeroViewProps {
   onViewCompletedHistory: () => void;
 }
 
-function computeCountdownParts(targetDate: Date, nowMs: number) {
-  const diffMs = Math.max(0, targetDate.getTime() - nowMs);
-  const totalMinutes = Math.floor(diffMs / 60000);
-  const days = Math.floor(totalMinutes / (60 * 24));
-  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-  const minutes = totalMinutes % 60;
-  return { days, hours, minutes, isStarted: diffMs <= 0 };
-}
-
 export function CountdownHeroView({
   activities,
   currentUid,
@@ -43,16 +34,8 @@ export function CountdownHeroView({
   onOpenCreateActivity,
   onViewCompletedHistory,
 }: CountdownHeroViewProps) {
-  const [nowMs, setNowMs] = useState(() => Date.now());
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartXRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   // 嚴格排除已完成、已取消、日期已過之活動
   const upcomingActivities = useMemo(() => {
@@ -106,7 +89,6 @@ export function CountdownHeroView({
     );
   }
 
-  const countdown = computeCountdownParts(current.eventDate, nowMs);
   const hasMultiple = upcomingActivities.length > 1;
 
   const handlePrev = () => {
@@ -183,7 +165,6 @@ export function CountdownHeroView({
 
         <CountdownCard
           activity={current}
-          countdown={countdown}
           currentUid={currentUid}
           usersById={usersById}
           rsvpBusy={busyRsvpId === current.id}
