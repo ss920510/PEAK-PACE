@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peak-pace-shell-v5';
+const CACHE_NAME = 'peak-pace-shell-v6';
 const APP_SHELL_URLS = [
   './',
   './index.html',

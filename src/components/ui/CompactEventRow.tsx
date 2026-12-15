@@ -12,7 +12,6 @@ interface CompactEventRowProps {
   activity: Activity;
   currentUid: string;
   usersById: Record<string, UserProfile>;
-  isActive?: boolean;
   onClick: () => void;
 }
 
@@ -30,12 +29,12 @@ const MONTHS_SHORT = [
   '11月',
   '12月',
 ];
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
 
 export function CompactEventRow({
   activity,
   currentUid,
   usersById,
-  isActive = false,
   onClick,
 }: CompactEventRowProps) {
   const sport = getSportVisualMeta(
@@ -48,19 +47,16 @@ export function CompactEventRow({
 
   const monthLabel = MONTHS_SHORT[activity.eventDate.getMonth()];
   const dayNum = String(activity.eventDate.getDate()).padStart(2, '0');
+  const weekday = WEEKDAYS[activity.eventDate.getDay()];
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[72px] w-full items-center gap-3.5 rounded-[12px] bg-[var(--color-bg-card)] px-3.5 py-3 text-left transition ${
-        isActive
-          ? 'ring-2 ring-[var(--color-brand)]'
-          : 'hover:bg-neutral-50'
-      }`}
+      className="flex min-h-[70px] w-full items-center gap-3 px-3.5 py-3 text-left transition hover:bg-[var(--color-bg-page)]/70"
     >
       {/* 精簡日期區塊 + 分類色條 */}
-      <div className="relative flex w-12 shrink-0 flex-col items-center justify-center rounded-[10px] bg-[var(--color-bg-page)] py-1.5">
+      <div className="relative flex w-12 shrink-0 flex-col items-center justify-center rounded-[8px] bg-[var(--color-bg-page)] py-1.5">
         <span
           aria-hidden="true"
           className="absolute inset-x-2 top-0 h-[3px] rounded-b-full"
@@ -69,14 +65,17 @@ export function CompactEventRow({
         <span className="mt-0.5 text-[10px] font-semibold text-[var(--color-text-secondary)]">
           {monthLabel}
         </span>
-        <span className="font-display text-2xl font-bold leading-none text-[var(--color-text-primary)]">
+        <span className="font-display text-[22px] font-bold leading-none text-[var(--color-text-primary)]">
           {dayNum}
+        </span>
+        <span className="mt-0.5 text-[10px] text-[var(--color-text-secondary)]">
+          週{weekday}
         </span>
       </div>
 
       {/* 活動標題與核心資訊 */}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <span
             className="text-[11px] font-semibold"
             style={{ color: sport.textColor }}
@@ -111,15 +110,15 @@ export function CompactEventRow({
         </div>
       </div>
 
-      {/* 右側：個人狀態與箭頭 */}
+      {/* 右側：精簡狀態與箭頭 */}
       <div className="flex shrink-0 items-center gap-1.5">
         {myStatus && !activity.completed && (
           <span
             className={`rounded-[6px] px-2 py-0.5 text-[11px] font-semibold ${
               myStatus === 'going'
-                ? 'bg-[var(--color-brand-soft)] text-[var(--color-brand-accessible)]'
+                ? 'bg-[#FFF3EB] text-[#B83800]'
                 : myStatus === 'maybe'
-                  ? 'bg-[var(--color-bg-page)] text-[var(--color-text-primary)]'
+                  ? 'bg-[#F0F0EC] text-[var(--color-text-primary)]'
                   : 'bg-[var(--color-bg-page)] text-[var(--color-text-secondary)]'
             }`}
           >

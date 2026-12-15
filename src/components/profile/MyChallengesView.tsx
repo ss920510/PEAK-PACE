@@ -4,8 +4,9 @@ import {
   Calendar,
   Check,
   ChevronDown,
-  Footprints,
+  Lock,
   MapPin,
+  Medal,
   MessageSquare,
   Mountain,
   RotateCcw,
@@ -38,7 +39,6 @@ import { BaiyueChecklistModal } from './BaiyueChecklistModal';
 import { WorldMajorsModal } from './WorldMajorsModal';
 import { UserAvatar } from './UserAvatar';
 import { AchievementCard } from '../ui/AchievementCard';
-import { ProgressIndicator } from '../ui/ProgressIndicator';
 import { EventCategoryLabel } from '../ui/EventCategoryLabel';
 import { ParticipationStatus } from '../ui/ParticipationStatus';
 import { EmptyState } from '../ui/EmptyState';
@@ -66,14 +66,14 @@ interface MyChallengesViewProps {
 
 type ProfileSectionTab = 'upcoming' | 'completed';
 
-const MAJOR_CITY_CODES: Record<string, { code: string; shortName: string }> = {
-  'major-tokyo': { code: 'TYO', shortName: '東京' },
-  'major-boston': { code: 'BOS', shortName: '波士頓' },
-  'major-london': { code: 'LDN', shortName: '倫敦' },
-  'major-sydney': { code: 'SYD', shortName: '雪梨' },
-  'major-berlin': { code: 'BER', shortName: '柏林' },
-  'major-chicago': { code: 'CHI', shortName: '芝加哥' },
-  'major-nyc': { code: 'NYC', shortName: '紐約' },
+const MAJOR_CITY_ZH: Record<string, string> = {
+  'major-tokyo': '東京',
+  'major-boston': '波士頓',
+  'major-london': '倫敦',
+  'major-sydney': '雪梨',
+  'major-berlin': '柏林',
+  'major-chicago': '芝加哥',
+  'major-nyc': '紐約',
 };
 
 const SPORT_FILTER_OPTIONS: Array<{
@@ -108,7 +108,6 @@ export function MyChallengesView({
   const [majorsModalOpen, setMajorsModalOpen] = useState(false);
   const [busyInviteId, setBusyInviteId] = useState<string | null>(null);
 
-  // 「完成紀錄」篩選條件
   const [completedCategory, setCompletedCategory] =
     useState<CategoryFilterValue>('all');
   const [completedYear, setCompletedYear] = useState<'all' | number>('all');
@@ -136,7 +135,6 @@ export function MyChallengesView({
       }
     }
 
-    // 衝了排在再看看前面，同狀態依日期先後
     upcoming.sort((a, b) => {
       const aGoing = a.rsvps[profile.uid]?.status === 'going' ? 0 : 1;
       const bGoing = b.rsvps[profile.uid]?.status === 'going' ? 0 : 1;
@@ -149,8 +147,11 @@ export function MyChallengesView({
     const goingCount = upcoming.filter(
       (a) => a.rsvps[profile.uid]?.status === 'going'
     ).length;
+    const maybeCount = upcoming.filter(
+      (a) => a.rsvps[profile.uid]?.status === 'maybe'
+    ).length;
 
-    return { upcoming, completed, goingCount };
+    return { upcoming, completed, goingCount, maybeCount };
   }, [activities, profile.uid]);
 
   // 嚴格只計入已完登且為「百岳」的活動（一般登山活動不自動計入百岳）
@@ -187,7 +188,6 @@ export function MyChallengesView({
     return count;
   }, [completedMajorsMap]);
 
-  // 待本人回覆的「已完賽同行邀請」
   const pendingInvites = useMemo(() => {
     return activities.filter(
       (act) =>
@@ -225,7 +225,7 @@ export function MyChallengesView({
   const hasCompletedFilter =
     completedCategory !== 'all' || completedYear !== 'all';
 
-  // 依真實喜好或完賽類型組合運動身份描述
+  // 運動身份嚴格來自個人設定 favSports，若未設定則從實際參與活動類型推導
   const athleteIdentity = useMemo(() => {
     if (profile.favSports && profile.favSports.length > 0) {
       return profile.favSports
@@ -233,29 +233,35 @@ export function MyChallengesView({
         .map((s) => (s === 'hiking' ? '登山' : SPORT_CATEGORIES[s].label))
         .join(' · ');
     }
-    return 'PEAK & PACE 挑戰成員';
-  }, [profile.favSports]);
+    const derived = new Set<string>();
+    for (const act of [...buckets.upcoming, ...buckets.completed]) {
+      const sport = getSportVisualMeta(
+        act.category,
+        act.customSportName,
+        act.title
+      );
+      derived.add(sport.label);
+      if (derived.size >= 3) break;
+    }
+    return derived.size > 0 ? Array.from(derived).join(' · ') : '團隊成員';
+  }, [profile.favSports, buckets.upcoming, buckets.completed]);
 
-  // 百岳 10 階段里程碑（每 10 座一格）
-  const baiyueDeciles = Array.from({ length: 10 }, (_, idx) => {
+  // 百岳 10 階段山岳里程碑（每 10 座點亮一座山峰）
+  const baiyueMilestones = Array.from({ length: 10 }, (_, idx) => {
     const threshold = (idx + 1) * 10;
-    const prevThreshold = idx * 10;
-    const fill = Math.max(
-      0,
-      Math.min(1, (completedBaiyueCount - prevThreshold) / 10)
-    );
-    return { threshold, fill };
+    const unlocked = completedBaiyueCount >= threshold;
+    return { threshold, unlocked };
   });
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-6">
-      {/* 1. 個人運動身份與核心數據卡片 */}
-      <section className="rounded-[16px] bg-[var(--color-bg-card)] p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3.5">
+    <div className="mx-auto max-w-[920px] space-y-5">
+      {/* 1. 個人資料與核心數據（不與下方百岳／七大馬成就重複） */}
+      <section className="rounded-[12px] bg-[var(--color-bg-card)] p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <UserAvatar user={profile} size="lg" />
             <div className="min-w-0">
-              <h2 className="truncate text-lg font-bold text-[var(--color-text-primary)] sm:text-xl">
+              <h2 className="truncate text-lg font-bold text-[var(--color-text-primary)]">
                 {profile.displayName}
               </h2>
               <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-secondary)]">
@@ -264,52 +270,51 @@ export function MyChallengesView({
             </div>
           </div>
 
-          {/* 降低視覺權重的個人設定入口 */}
           <button
             type="button"
             onClick={onEditProfile}
             aria-label="編輯個人資料與設定"
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-page)] hover:text-[var(--color-text-primary)]"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-[8px] border border-[var(--color-border)] bg-white px-3 text-xs font-medium text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-page)] hover:text-[var(--color-text-primary)]"
           >
-            <Settings2 className="h-4 w-4" strokeWidth={1.9} />
+            <Settings2 className="h-3.5 w-3.5" strokeWidth={1.9} />
             <span>設定</span>
           </button>
         </div>
 
-        {/* 三欄運動核心數據（單一呈現，不與下方分頁重複） */}
-        <div className="mt-5 grid grid-cols-3 gap-2 rounded-[12px] bg-[var(--color-bg-page)] p-3">
-          <div className="flex flex-col items-center justify-center py-1 text-center">
-            <span className="font-display text-3xl font-bold leading-none text-[var(--color-text-primary)]">
+        {/* 三欄不重複之個人活動統計 */}
+        <div className="mt-4 grid grid-cols-3 divide-x divide-[var(--color-border)] border-t border-[var(--color-border)] pt-3">
+          <div className="text-center">
+            <span className="font-display text-[28px] font-bold leading-none text-[var(--color-text-primary)]">
               {buckets.completed.length}
             </span>
-            <span className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+            <p className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
               已完成挑戰
-            </span>
+            </p>
           </div>
 
-          <div className="flex flex-col items-center justify-center border-x border-[var(--color-border)] py-1 text-center">
-            <span className="font-display text-3xl font-bold leading-none text-[var(--color-brand-accessible)]">
+          <div className="text-center">
+            <span className="font-display text-[28px] font-bold leading-none text-[var(--color-brand-accessible)]">
               {buckets.goingCount}
             </span>
-            <span className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+            <p className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
               確定開衝
-            </span>
+            </p>
           </div>
 
-          <div className="flex flex-col items-center justify-center py-1 text-center">
-            <span className="font-display text-3xl font-bold leading-none text-[var(--cat-hiking-text)]">
-              {completedBaiyueCount}
+          <div className="text-center">
+            <span className="font-display text-[28px] font-bold leading-none text-[var(--color-text-secondary)]">
+              {buckets.maybeCount}
             </span>
-            <span className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
-              百岳完登
-            </span>
+            <p className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+              再看看
+            </p>
           </div>
         </div>
       </section>
 
       {/* 2. 待回覆的完賽同行邀請通知 */}
       {pendingInvites.length > 0 && (
-        <section aria-label="待確認的完賽同行邀請" className="space-y-3">
+        <section aria-label="待確認的完賽同行邀請" className="space-y-2.5">
           {pendingInvites.map((act) => {
             const invite = act.completionInvites?.[profile.uid];
             const inviter = invite?.invitedBy
@@ -372,13 +377,13 @@ export function MyChallengesView({
       )}
 
       {/* 3. 專屬運動成就里程碑：台灣百岳 ＋ 世界七大馬 */}
-      <section aria-label="個人成就里程碑" className="space-y-3">
+      <section aria-label="運動成就" className="space-y-3">
         <h3 className="px-0.5 text-sm font-bold text-[var(--color-text-primary)]">
           運動成就
         </h3>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {/* 台灣百岳專屬成就卡片（環形進度 ＋ 10 階段海拔里程碑格） */}
+          {/* 台灣百岳挑戰：山岳輪廓里程碑（單一視覺，不重複 0% 與剩餘數） */}
           <AchievementCard
             title="台灣百岳挑戰"
             subtitle="僅計入百岳名單，不含一般郊山"
@@ -389,87 +394,136 @@ export function MyChallengesView({
             icon={Mountain}
             onClick={() => setBaiyueModalOpen(true)}
           >
-            <div className="flex items-center gap-4">
-              <ProgressIndicator
-                value={completedBaiyueCount}
-                max={TAIWAN_BAIYUE.length}
-                color="#087D5C"
-                variant="ring"
-                size="md"
-                label="台灣百岳完成度"
-              />
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="grid grid-cols-10 gap-1">
-                  {baiyueDeciles.map((seg) => (
+            <div className="space-y-2">
+              {/* 山岳剪影與 10 階段里程碑節點 */}
+              <div className="relative overflow-hidden rounded-[8px] bg-[var(--color-bg-page)] px-2 pb-2 pt-3">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 300 44"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-11 w-full text-[#087D5C]"
+                >
+                  <path
+                    d="M0 44 L22 24 L48 36 L82 14 L118 32 L156 6 L194 28 L228 16 L264 34 L286 22 L300 32 L300 44 Z"
+                    fill="currentColor"
+                    opacity="0.12"
+                  />
+                  <path
+                    d="M0 44 L36 30 L74 38 L112 20 L156 34 L204 18 L248 36 L300 26 L300 44 Z"
+                    fill="currentColor"
+                    opacity="0.08"
+                  />
+                </svg>
+
+                <div className="relative z-10 grid grid-cols-10 gap-1 pt-3">
+                  {baiyueMilestones.map((m) => (
                     <div
-                      key={seg.threshold}
-                      title={`${seg.threshold} 座里程碑`}
-                      className="h-5 overflow-hidden rounded-[4px] bg-[var(--color-bg-page)]"
+                      key={m.threshold}
+                      className="flex flex-col items-center gap-1"
                     >
-                      <div
-                        style={{
-                          height: '100%',
-                          width: `${Math.round(seg.fill * 100)}%`,
-                          backgroundColor: '#087D5C',
-                        }}
-                      />
+                      <span
+                        className={`flex h-3 w-3 items-center justify-center rounded-full border transition ${
+                          m.unlocked
+                            ? 'border-[#087D5C] bg-[#087D5C] text-white'
+                            : 'border-neutral-300 bg-white'
+                        }`}
+                      >
+                        {m.unlocked && <Check className="h-2 w-2" strokeWidth={3} />}
+                      </span>
+                      <span
+                        className={`tabular-nums text-[10px] font-semibold leading-none ${
+                          m.unlocked
+                            ? 'text-[#087D5C]'
+                            : 'text-[var(--color-text-secondary)]'
+                        }`}
+                      >
+                        {m.threshold}
+                      </span>
                     </div>
                   ))}
                 </div>
-                <div className="tabular-nums flex items-center justify-between text-[11px] text-[var(--color-text-secondary)]">
-                  <span>點擊檢視與勾選百岳清單</span>
-                  <span className="font-semibold text-[var(--cat-hiking-text)]">
-                    剩餘 {TAIWAN_BAIYUE.length - completedBaiyueCount} 座
-                  </span>
-                </div>
               </div>
+
+              <p className="text-[11px] font-medium text-[var(--color-text-secondary)]">
+                每完成 10 座百岳即點亮一座里程碑 · 點擊查看百岳清單
+              </p>
             </div>
           </AchievementCard>
 
-          {/* 世界七大馬城市獎章收藏卡片 */}
+          {/* 世界七大馬：收藏感圓形城市獎章（手機 4+3 響應式排列、中文城市名、鎖頭/勾選雙重狀態） */}
           <AchievementCard
-            title="世界七大馬拉松"
-            subtitle="World Marathon Majors 城市獎章"
+            title="世界七大馬挑戰"
+            subtitle="集齊七大城市馬拉松獎章"
             count={completedMajorsCount}
             total={WORLD_MARATHON_MAJORS.length}
-            unit="星"
+            unit="場"
             accentColor="#2563EB"
-            icon={Footprints}
+            icon={Medal}
             onClick={() => setMajorsModalOpen(true)}
           >
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="flex flex-wrap justify-center gap-x-2.5 gap-y-3 pt-1">
               {WORLD_MARATHON_MAJORS.map((major) => {
                 const record = completedMajorsMap[major.id];
                 const unlocked = Boolean(record);
-                const city = MAJOR_CITY_CODES[major.id] ?? {
-                  code: major.name.slice(0, 2),
-                  shortName: major.name.slice(0, 2),
-                };
+                const cityName = MAJOR_CITY_ZH[major.id] ?? major.name;
 
                 return (
                   <div
                     key={major.id}
-                    title={`${major.name}${unlocked ? '（已完成）' : '（未解鎖）'}`}
-                    className={`flex flex-col items-center justify-center rounded-[10px] py-2 text-center transition ${
-                      unlocked
-                        ? 'bg-[#2563EB] text-white'
-                        : 'border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-page)] text-[var(--color-text-secondary)]'
-                    }`}
+                    className="flex w-[calc(25%-8px)] min-w-[60px] max-w-[74px] flex-col items-center text-center"
                   >
-                    <span className="font-display text-xs font-bold leading-none tracking-wide">
-                      {city.code}
-                    </span>
+                    {/* 獎章本體（上方緞帶 ＋ 圓形徽章 ＋ 右下鎖頭／完成勾選） */}
+                    <div className="relative flex flex-col items-center">
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-5 rounded-t-[2px] ${
+                          unlocked ? 'bg-[#2563EB]' : 'bg-neutral-300'
+                        }`}
+                      />
+                      <div
+                        className={`-mt-0.5 flex h-11 w-11 items-center justify-center rounded-full border-2 transition ${
+                          unlocked
+                            ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]'
+                            : 'border-dashed border-neutral-300 bg-[var(--color-bg-page)] text-neutral-400'
+                        }`}
+                      >
+                        <Medal
+                          className="h-5 w-5"
+                          strokeWidth={unlocked ? 2.1 : 1.7}
+                        />
+                      </div>
+
+                      {/* 狀態圖示：不單靠顏色區分未完成與已完成 */}
+                      <span
+                        aria-label={unlocked ? '已解鎖' : '未解鎖'}
+                        className={`absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-white ${
+                          unlocked
+                            ? 'bg-[#2563EB] text-white'
+                            : 'bg-neutral-400 text-white'
+                        }`}
+                      >
+                        {unlocked ? (
+                          <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                        ) : (
+                          <Lock className="h-2.5 w-2.5" strokeWidth={2.5} />
+                        )}
+                      </span>
+                    </div>
+
                     <span
-                      className={`mt-1 whitespace-nowrap text-[9px] leading-none ${
-                        unlocked ? 'text-blue-100' : 'text-[var(--color-text-secondary)]'
+                      className={`mt-1.5 text-xs font-semibold leading-tight ${
+                        unlocked
+                          ? 'text-[var(--color-text-primary)]'
+                          : 'text-[var(--color-text-secondary)]'
                       }`}
                     >
-                      {unlocked ? (
-                        <Check className="mx-auto h-3 w-3" strokeWidth={3} />
-                      ) : (
-                        city.shortName
-                      )}
+                      {cityName}
                     </span>
+                    {unlocked && record?.year && (
+                      <span className="tabular-nums text-[10px] font-medium text-[#2563EB]">
+                        {record.year}
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -478,44 +532,42 @@ export function MyChallengesView({
         </div>
       </section>
 
-      {/* 4. 個人行程與完成紀錄（精簡二段切換，不重複「衝了」頁籤） */}
-      <section aria-label="個人挑戰與完成紀錄" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="tablist"
-            aria-label="切換即將參與與完成紀錄"
-            className="inline-flex rounded-[10px] bg-[var(--color-bg-subtle)] p-1"
+      {/* 4. 個人即將行程與完成紀錄 */}
+      <section aria-label="個人行程與完成紀錄" className="space-y-3.5">
+        <div
+          role="tablist"
+          aria-label="切換即將行程與完成紀錄"
+          className="inline-flex rounded-[10px] bg-[var(--color-bg-subtle)] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'upcoming'}
+            onClick={() => setActiveSection('upcoming')}
+            className={`tabular-nums min-h-[36px] rounded-[8px] px-4 text-xs font-semibold transition ${
+              activeSection === 'upcoming'
+                ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
+                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+            }`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeSection === 'upcoming'}
-              onClick={() => setActiveSection('upcoming')}
-              className={`tabular-nums min-h-[38px] rounded-[8px] px-4 text-xs font-semibold transition ${
-                activeSection === 'upcoming'
-                  ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
-                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-              }`}
-            >
-              即將行程 ({buckets.upcoming.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeSection === 'completed'}
-              onClick={() => setActiveSection('completed')}
-              className={`tabular-nums min-h-[38px] rounded-[8px] px-4 text-xs font-semibold transition ${
-                activeSection === 'completed'
-                  ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
-                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-              }`}
-            >
-              完成紀錄 ({buckets.completed.length})
-            </button>
-          </div>
+            即將行程 ({buckets.upcoming.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'completed'}
+            onClick={() => setActiveSection('completed')}
+            className={`tabular-nums min-h-[36px] rounded-[8px] px-4 text-xs font-semibold transition ${
+              activeSection === 'completed'
+                ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
+                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+            }`}
+          >
+            完成紀錄 ({buckets.completed.length})
+          </button>
         </div>
 
-        {/* A. 即將參與清單 */}
+        {/* A. 即將行程清單 */}
         {activeSection === 'upcoming' && (
           <>
             {buckets.upcoming.length === 0 ? (
@@ -525,7 +577,7 @@ export function MyChallengesView({
                 description="前往「挑戰」或「活動」表態參與，行程會自動整理在這裡。"
               />
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {buckets.upcoming.map((act) => {
                   const myStatus = act.rsvps[profile.uid]?.status;
 
@@ -533,9 +585,9 @@ export function MyChallengesView({
                     <article
                       key={act.id}
                       onClick={() => onOpenDiscussion(act)}
-                      className="cursor-pointer rounded-[12px] bg-[var(--color-bg-card)] p-4 transition hover:bg-neutral-50/80"
+                      className="cursor-pointer rounded-[12px] bg-[var(--color-bg-card)] p-3.5 transition hover:bg-neutral-50/80"
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0 flex-1">
                           <EventCategoryLabel
                             category={act.category}
@@ -543,12 +595,12 @@ export function MyChallengesView({
                             title={act.title}
                             variant="dot"
                           />
-                          <h4 className="mt-1 truncate text-base font-bold text-[var(--color-text-primary)]">
+                          <h4 className="mt-1 break-words text-[15px] font-bold text-[var(--color-text-primary)]">
                             {act.title}
                           </h4>
-                          <div className="tabular-nums mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[var(--color-text-secondary)]">
+                          <div className="tabular-nums mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--color-text-secondary)]">
                             <span className="inline-flex items-center gap-1">
-                              <Calendar className="h-3.5 w-3.5 shrink-0" />
+                              <Calendar className="h-3 w-3 shrink-0" />
                               {formatActivityDateRange(
                                 act.eventDate,
                                 act.endDate,
@@ -557,14 +609,16 @@ export function MyChallengesView({
                             </span>
                             {act.location && (
                               <span className="inline-flex min-w-0 items-center gap-1">
-                                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{act.location}</span>
+                                <MapPin className="h-3 w-3 shrink-0" />
+                                <span className="break-words">
+                                  {act.location}
+                                </span>
                               </span>
                             )}
                           </div>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -572,7 +626,7 @@ export function MyChallengesView({
                               onOpenDiscussion(act);
                             }}
                             aria-label={`進入 ${act.title} 討論串`}
-                            className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[10px] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-page)] hover:text-[var(--color-text-primary)]"
+                            className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-[8px] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-page)] hover:text-[var(--color-text-primary)]"
                           >
                             <MessageSquare className="h-4 w-4" strokeWidth={1.9} />
                           </button>
@@ -595,8 +649,7 @@ export function MyChallengesView({
 
         {/* B. 完成紀錄時間軸 */}
         {activeSection === 'completed' && (
-          <div className="space-y-4">
-            {/* 精簡篩選列 */}
+          <div className="space-y-3.5">
             {buckets.completed.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -609,7 +662,7 @@ export function MyChallengesView({
                           e.target.value as CategoryFilterValue
                         )
                       }
-                      className="h-10 appearance-none rounded-[10px] bg-[var(--color-bg-card)] pl-3 pr-8 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
+                      className="h-9 appearance-none rounded-[8px] bg-[var(--color-bg-card)] pl-3 pr-7 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
                     >
                       {SPORT_FILTER_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -617,7 +670,7 @@ export function MyChallengesView({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-secondary)]" />
+                    <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-secondary)]" />
                   </div>
 
                   <div className="relative">
@@ -633,7 +686,7 @@ export function MyChallengesView({
                             : Number(e.target.value)
                         )
                       }
-                      className="tabular-nums h-10 appearance-none rounded-[10px] bg-[var(--color-bg-card)] pl-3 pr-8 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
+                      className="tabular-nums h-9 appearance-none rounded-[8px] bg-[var(--color-bg-card)] pl-3 pr-7 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"
                     >
                       <option value="all">全部年份</option>
                       {completedAvailableYears.map((yr) => (
@@ -642,7 +695,7 @@ export function MyChallengesView({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-secondary)]" />
+                    <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-secondary)]" />
                   </div>
 
                   {hasCompletedFilter && (
@@ -652,7 +705,7 @@ export function MyChallengesView({
                         setCompletedCategory('all');
                         setCompletedYear('all');
                       }}
-                      className="inline-flex h-10 items-center gap-1 rounded-[10px] px-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card)] hover:text-[var(--color-text-primary)]"
+                      className="inline-flex h-9 items-center gap-1 rounded-[8px] px-2.5 text-xs font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card)] hover:text-[var(--color-text-primary)]"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       重設
@@ -681,7 +734,7 @@ export function MyChallengesView({
                 }
               />
             ) : (
-              <ol className="relative space-y-3 pl-5 before:absolute before:bottom-3 before:left-[7px] before:top-3 before:w-[2px] before:bg-[var(--color-border)]">
+              <ol className="relative space-y-2.5 pl-5 before:absolute before:bottom-3 before:left-[7px] before:top-3 before:w-[2px] before:bg-[var(--color-border)]">
                 {filteredCompleted.map((act) => {
                   const sport = getSportVisualMeta(
                     act.category,
@@ -695,12 +748,12 @@ export function MyChallengesView({
                       <span
                         aria-hidden="true"
                         style={{ backgroundColor: sport.accentColor }}
-                        className="absolute -left-5 top-5 h-3.5 w-3.5 rounded-full ring-4 ring-[var(--color-bg-page)]"
+                        className="absolute -left-5 top-4 h-3 w-3 rounded-full ring-4 ring-[var(--color-bg-page)]"
                       />
 
                       <article
                         onClick={() => onOpenDiscussion(act)}
-                        className="cursor-pointer rounded-[12px] bg-[var(--color-bg-card)] p-4 transition hover:bg-neutral-50/80"
+                        className="cursor-pointer rounded-[12px] bg-[var(--color-bg-card)] p-3.5 transition hover:bg-neutral-50/80"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
@@ -721,7 +774,7 @@ export function MyChallengesView({
                               )}
                             </div>
 
-                            <h4 className="mt-1 text-base font-bold text-[var(--color-text-primary)]">
+                            <h4 className="mt-1 text-[15px] font-bold text-[var(--color-text-primary)]">
                               {act.title}
                             </h4>
 
@@ -732,27 +785,25 @@ export function MyChallengesView({
                             )}
 
                             {act.completionNote && (
-                              <div className="mt-2 inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--status-success-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--status-success)]">
+                              <div className="mt-2 inline-flex items-center gap-1.5 rounded-[6px] bg-[var(--status-success-bg)] px-2 py-1 text-xs font-semibold text-[var(--status-success)]">
                                 <Award className="h-3.5 w-3.5 shrink-0" />
                                 <span>{act.completionNote}</span>
                               </div>
                             )}
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenInviteCompanion(act);
-                              }}
-                              aria-label={`邀請朋友加入 ${act.title} 共同完賽`}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-[8px] bg-[var(--color-bg-page)] px-2.5 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
-                            >
-                              <UserPlus className="h-3.5 w-3.5 shrink-0" />
-                              <span className="hidden sm:inline">邀請同行</span>
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenInviteCompanion(act);
+                            }}
+                            aria-label={`邀請朋友加入 ${act.title} 共同完賽`}
+                            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-[8px] bg-[var(--color-bg-page)] px-2.5 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
+                          >
+                            <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                            <span className="hidden sm:inline">邀請同行</span>
+                          </button>
                         </div>
                       </article>
                     </li>

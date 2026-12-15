@@ -28,14 +28,14 @@ export function AchievementCard({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full flex-col rounded-[16px] bg-[var(--color-bg-card)] p-4 text-left transition hover:bg-neutral-50/80"
+      className="group flex w-full flex-col rounded-[12px] bg-[var(--color-bg-card)] p-4 text-left transition hover:bg-neutral-50/80"
     >
       <div className="flex w-full items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
             style={{
-              backgroundColor: `${accentColor}14`,
+              backgroundColor: `${accentColor}16`,
               color: accentColor,
             }}
           >
@@ -53,21 +53,26 @@ export function AchievementCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          <span className="font-display text-2xl font-bold leading-none text-[var(--color-text-primary)]">
-            {count}
-          </span>
-          <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
-            / {total} {unit}
-          </span>
-          <ChevronRight
-            className="ml-0.5 h-4 w-4 text-[var(--color-text-secondary)] transition group-hover:translate-x-0.5"
-            strokeWidth={2}
-          />
-        </div>
+        <ChevronRight
+          className="mt-1 h-4 w-4 shrink-0 text-[var(--color-text-secondary)] transition group-hover:translate-x-0.5 group-hover:text-[var(--color-text-primary)]"
+          strokeWidth={2}
+        />
       </div>
 
-      {children && <div className="mt-3.5 w-full">{children}</div>}
+      {/* 單一大型完成數據主視覺（不重複百分比與剩餘數） */}
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span
+          className="font-display text-3xl font-bold leading-none"
+          style={{ color: count > 0 ? accentColor : 'var(--color-brand-accessible)' }}
+        >
+          {count}
+        </span>
+        <span className="tabular-nums text-xs font-semibold text-[var(--color-text-secondary)]">
+          / {total} {unit}
+        </span>
+      </div>
+
+      {children && <div className="mt-3 w-full">{children}</div>}
     </button>
   );
 }

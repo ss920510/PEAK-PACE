@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Filter,
   List,
   Plus,
 } from 'lucide-react';
@@ -21,6 +22,8 @@ interface CalendarViewProps {
   usersById: Record<string, UserProfile>;
   busyRsvpId: string | null;
   showHolidays?: boolean;
+  activeFilterCount?: number;
+  onOpenFilter?: () => void;
   onSelectRsvp: (activityId: string, status: RsvpStatus) => void;
   onOpenDiscussion: (activity: Activity) => void;
   onOpenComplete: (activity: Activity) => void;
@@ -60,7 +63,7 @@ function parseDateKey(dateKey: string): Date {
 interface DayMarker {
   id: string;
   color: string;
-  kind: 'event' | 'deadline';
+  kind: 'event' | 'completed' | 'deadline';
   activity: Activity;
 }
 
@@ -70,6 +73,8 @@ export function CalendarView({
   usersById,
   busyRsvpId,
   showHolidays = true,
+  activeFilterCount = 0,
+  onOpenFilter,
   onSelectRsvp,
   onOpenDiscussion,
   onOpenComplete,
@@ -106,7 +111,7 @@ export function CalendarView({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [pickerOpen]);
 
-  // 1. 清單模式：依年份與月份群組化（時間由近到遠）
+  // 1. 清單模式：依年份與月份群組化（即將到來與已完成清楚區分）
   const groupedByMonth = useMemo(() => {
     const sorted = [...activities].sort(
       (a, b) => a.eventDate.getTime() - b.eventDate.getTime()
@@ -197,7 +202,7 @@ export function CalendarView({
           addMarker(key, {
             id: `ev-${act.id}-${key}`,
             color: act.completed ? '#9CA3AF' : sport.accentColor,
-            kind: 'event',
+            kind: act.completed ? 'completed' : 'event',
             activity: act,
           });
           addAct(key, act);
@@ -300,8 +305,8 @@ export function CalendarView({
   };
 
   return (
-    <div className="space-y-5">
-      {/* 檢視模式切換列：清單（預設） / 月曆 */}
+    <div className="space-y-4">
+      {/* 整合工具列：清單／月曆切換 ＋ 篩選 ＋ 活動總數 */}
       <div className="flex items-center justify-between gap-2">
         <div
           role="tablist"
@@ -313,7 +318,7 @@ export function CalendarView({
             role="tab"
             aria-selected={viewMode === 'list'}
             onClick={() => setViewMode('list')}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] px-3 text-xs font-semibold transition ${
               viewMode === 'list'
                 ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
@@ -327,7 +332,7 @@ export function CalendarView({
             role="tab"
             aria-selected={viewMode === 'calendar'}
             onClick={() => setViewMode('calendar')}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] px-3 text-xs font-semibold transition ${
               viewMode === 'calendar'
                 ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
@@ -338,14 +343,36 @@ export function CalendarView({
           </button>
         </div>
 
-        <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
-          共 {activities.length} 場活動
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
+            共 {activities.length} 場
+          </span>
+
+          {onOpenFilter && (
+            <button
+              type="button"
+              onClick={onOpenFilter}
+              className={`relative inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 text-xs font-semibold transition ${
+                activeFilterCount > 0
+                  ? 'border-[var(--color-text-primary)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'
+                  : 'border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)]'
+              }`}
+            >
+              <Filter className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+              <span className="tabular-nums">
+                {activeFilterCount > 0 ? `篩選 (${activeFilterCount})` : '篩選'}
+              </span>
+              {activeFilterCount > 0 && (
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-brand)]" />
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* 模式 A：預設清單檢視（依年／月群組化） */}
+      {/* 模式 A：預設清單檢視（精簡年月分組） */}
       {viewMode === 'list' && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {groupedByMonth.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
@@ -356,17 +383,17 @@ export function CalendarView({
             />
           ) : (
             groupedByMonth.map((group) => (
-              <section key={group.key} className="space-y-3">
+              <section key={group.key} className="space-y-2">
                 <div className="flex items-center justify-between gap-2 px-0.5">
-                  <h3 className="tabular-nums text-sm font-bold text-[var(--color-text-primary)]">
+                  <h2 className="tabular-nums text-xs font-bold tracking-wide text-[var(--color-text-secondary)]">
                     {group.label}
-                  </h3>
-                  <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
+                  </h2>
+                  <span className="tabular-nums text-[11px] font-medium text-[var(--color-text-secondary)]">
                     {group.items.length} 場
                   </span>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {group.items.map((act) => (
                     <EventCard
                       key={act.id}
@@ -386,21 +413,21 @@ export function CalendarView({
         </div>
       )}
 
-      {/* 模式 B：精簡月曆檢視（弱化格線、點選日期後於下方呈現當日活動） */}
+      {/* 模式 B：緊湊月曆檢視（壓縮列高，讓當日活動在手機首屏可見） */}
       {viewMode === 'calendar' && (
-        <div className="space-y-5">
-          <div className="rounded-[16px] bg-[var(--color-bg-card)] p-4">
+        <div className="space-y-4">
+          <div className="rounded-[12px] bg-[var(--color-bg-card)] px-3 py-3 sm:px-4">
             {/* 月曆頂部控制列 */}
             <div
               ref={pickerRef}
-              className="relative mb-3 flex items-center justify-between gap-2"
+              className="relative mb-2 flex items-center justify-between gap-2"
             >
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5">
                 <button
                   type="button"
                   onClick={handlePrevMonth}
                   aria-label="上個月"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
                 >
                   <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
                 </button>
@@ -413,7 +440,7 @@ export function CalendarView({
                   }}
                   aria-expanded={pickerOpen}
                   aria-label="快速選擇年份與月份"
-                  className="tabular-nums inline-flex min-h-[40px] items-center gap-1 rounded-[10px] px-2.5 text-sm font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)] sm:text-base"
+                  className="tabular-nums inline-flex min-h-[36px] items-center gap-1 rounded-[8px] px-2 text-sm font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
                 >
                   <span>
                     {viewYear} 年 {viewMonth + 1} 月
@@ -429,7 +456,7 @@ export function CalendarView({
                   type="button"
                   onClick={handleNextMonth}
                   aria-label="下個月"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
                 >
                   <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
                 </button>
@@ -438,7 +465,7 @@ export function CalendarView({
               <button
                 type="button"
                 onClick={handleGoToday}
-                className="min-h-[38px] rounded-[8px] bg-[var(--color-bg-page)] px-3 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
+                className="min-h-[34px] rounded-[8px] bg-[var(--color-bg-page)] px-3 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
               >
                 今天
               </button>
@@ -501,7 +528,7 @@ export function CalendarView({
                           key={monthIdx}
                           type="button"
                           onClick={() => handlePickMonth(monthIdx)}
-                          className={`tabular-nums flex min-h-[42px] flex-col items-center justify-center rounded-[8px] text-xs font-semibold transition ${
+                          className={`tabular-nums flex min-h-[40px] flex-col items-center justify-center rounded-[8px] text-xs font-semibold transition ${
                             isCurrentSelected
                               ? 'bg-[var(--color-text-primary)] text-white'
                               : 'bg-[var(--color-bg-page)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-subtle)]'
@@ -522,7 +549,7 @@ export function CalendarView({
             </div>
 
             {/* 星期標題列 */}
-            <div className="grid grid-cols-7 pb-2 text-center">
+            <div className="grid grid-cols-7 pb-1.5 text-center">
               {WEEKDAY_HEADERS.map((label, idx) => (
                 <div
                   key={label}
@@ -537,8 +564,8 @@ export function CalendarView({
               ))}
             </div>
 
-            {/* 精簡無框月曆格：點擊日期選取並於下方顯示當日活動 */}
-            <div className="grid grid-cols-7 gap-y-1">
+            {/* 緊湊月曆日期網格：圓形選取態、活動圓點緊貼日期正下方 */}
+            <div className="grid grid-cols-7 gap-y-0.5">
               {calendarCells.map((cell) => {
                 const isToday = cell.key === todayKey;
                 const isSelected = cell.key === selectedDateKey;
@@ -562,20 +589,15 @@ export function CalendarView({
                       markers.length > 0 ? `，${markers.length} 筆行程` : ''
                     }`}
                     aria-pressed={isSelected}
-                    className={`flex min-h-[52px] flex-col items-center justify-start rounded-[10px] py-1.5 transition sm:min-h-[58px] ${
-                      isSelected
-                        ? 'bg-[var(--color-text-primary)] text-white'
-                        : isToday
-                          ? 'bg-[var(--color-brand-soft)] text-[var(--color-brand-accessible)]'
-                          : 'hover:bg-[var(--color-bg-page)]'
-                    }`}
+                    className="flex min-h-[44px] flex-col items-center justify-start py-1 transition hover:bg-[var(--color-bg-page)]/70 rounded-[8px]"
                   >
+                    {/* 日期數字：清楚區分選取（實心橘圓）、今天（淺橘圓圈）、非本月（淡灰） */}
                     <span
-                      className={`tabular-nums text-xs font-semibold leading-none sm:text-sm ${
+                      className={`tabular-nums inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold leading-none transition ${
                         isSelected
-                          ? 'text-white'
+                          ? 'bg-[var(--color-brand-accessible)] text-white'
                           : isToday
-                            ? 'font-bold text-[var(--color-brand-accessible)]'
+                            ? 'bg-[#FFF3EB] font-bold text-[#B83800] ring-1 ring-[#F5C5AA]'
                             : holiday && cell.inCurrentMonth
                               ? 'text-[var(--status-danger)]'
                               : cell.inCurrentMonth
@@ -586,101 +608,95 @@ export function CalendarView({
                       {cell.day}
                     </span>
 
-                    {/* 精簡假日標示 */}
-                    {holiday && (
-                      <span
-                        className={`mt-0.5 max-w-full truncate px-0.5 text-[9px] leading-tight ${
-                          isSelected
-                            ? 'text-neutral-300'
-                            : cell.inCurrentMonth
-                              ? 'text-[var(--status-danger)]'
-                              : 'text-neutral-300'
-                        }`}
-                      >
-                        {holiday}
-                      </span>
-                    )}
-
-                    {/* 精簡活動彩色圓點（最多顯示 4 顆） */}
-                    {markers.length > 0 && (
-                      <div className="mt-auto flex items-center justify-center gap-1 pt-1">
-                        {markers.slice(0, 4).map((m) => (
+                    {/* 日期正下方：活動標記點或精簡假日名 */}
+                    <div className="mt-0.5 flex min-h-[10px] items-center justify-center gap-0.5">
+                      {markers.length > 0 ? (
+                        markers.slice(0, 3).map((m) => (
                           <span
                             key={m.id}
                             aria-hidden="true"
-                            style={{
-                              backgroundColor:
-                                isSelected && m.kind !== 'deadline'
-                                  ? '#FFFFFF'
-                                  : m.color,
-                            }}
+                            style={{ backgroundColor: m.color }}
                             className={`h-1.5 w-1.5 rounded-full ${
-                              m.kind === 'deadline' ? 'ring-1 ring-white' : ''
+                              m.kind === 'completed' ? 'opacity-80' : ''
                             }`}
                           />
-                        ))}
-                      </div>
-                    )}
+                        ))
+                      ) : holiday ? (
+                        <span
+                          className={`max-w-[40px] truncate text-[9px] leading-none ${
+                            cell.inCurrentMonth
+                              ? 'text-[var(--status-danger)]'
+                              : 'text-neutral-300'
+                          }`}
+                        >
+                          {holiday}
+                        </span>
+                      ) : null}
+                    </div>
                   </button>
                 );
               })}
             </div>
 
-            {/* 精簡分類圖例 */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--color-border)] pt-3 text-[11px] text-[var(--color-text-secondary)]">
-              <span className="inline-flex items-center gap-1.5">
+            {/* 完整圖例：涵蓋實際使用之分類色、已完賽與報名截止 */}
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[var(--color-border)] pt-2.5 text-[11px] text-[var(--color-text-secondary)]">
+              <span className="inline-flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: 'var(--cat-hiking-color)' }}
                 />
                 登山
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: 'var(--cat-marathon-color)' }}
                 />
                 馬拉松
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: 'var(--cat-hybrid-color)' }}
                 />
                 HYROX
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: 'var(--cat-swimming-color)' }}
                 />
                 游泳
               </span>
-              <span className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2 w-2 rounded-full bg-[#9CA3AF]" />
+                已完賽
+              </span>
+              <span className="inline-flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: 'var(--status-danger)' }}
                 />
-                報名／抽籤截止
+                報名截止
               </span>
             </div>
           </div>
 
-          {/* 選取日期的當日活動區塊 */}
-          <section aria-label="當日活動" className="space-y-3">
+          {/* 選取日期的當日活動區塊（手機首屏可見） */}
+          <section aria-label="當日活動" className="space-y-2.5">
             <div className="flex items-center justify-between gap-2 px-0.5">
-              <h3 className="tabular-nums text-sm font-bold text-[var(--color-text-primary)]">
+              <h2 className="tabular-nums text-sm font-bold text-[var(--color-text-primary)]">
                 {formatDateOnly(selectedDateObj)}
                 {showHolidays && getTaiwanHoliday(selectedDateKey) && (
                   <span className="ml-2 text-xs font-medium text-[var(--status-danger)]">
                     {getTaiwanHoliday(selectedDateKey)}
                   </span>
                 )}
-              </h3>
+              </h2>
               <button
                 type="button"
                 onClick={() => onCreateOnDate(selectedDateKey)}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-[8px] px-2.5 text-xs font-semibold text-[var(--color-brand-accessible)] transition hover:bg-[var(--color-brand-soft)]"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-[8px] px-2.5 text-xs font-semibold text-[var(--color-brand-accessible)] transition hover:bg-[#FFF3EB]"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={2.3} />
                 <span>新增此日活動</span>
@@ -688,11 +704,11 @@ export function CalendarView({
             </div>
 
             {selectedDayActivities.length === 0 ? (
-              <div className="rounded-[12px] bg-[var(--color-bg-card)] px-4 py-6 text-center text-xs text-[var(--color-text-secondary)]">
+              <div className="rounded-[12px] bg-[var(--color-bg-card)] px-4 py-5 text-center text-xs text-[var(--color-text-secondary)]">
                 這一天目前沒有排定活動。
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {selectedDayActivities.map((act) => (
                   <EventCard
                     key={act.id}

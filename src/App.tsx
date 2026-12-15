@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Filter, List, MessageSquare, X } from 'lucide-react';
+import { List, MessageSquare, X } from 'lucide-react';
 import { useAuth } from './contexts/AuthContext';
 import { useUsers } from './contexts/UsersContext';
 import { useActivities } from './hooks/useActivities';
@@ -220,24 +220,23 @@ export function App() {
     [activities, deletedThreadIds]
   );
 
-  // 計算底部導覽列「聊天室」未讀頻道總數
-  const unreadChatCount = useMemo(() => {
-    if (!profile) return 0;
+  // 檢查底部導覽列「聊天室」是否有真實未讀訊息（圓點提示，不偽造數字）
+  const hasUnreadChat = useMemo(() => {
+    if (!profile) return false;
     const channelIds = [
       LOBBY_CHANNEL_ID,
       ...chatThreadActivities.map((a) => getActivityChannelId(a.id)),
     ];
-    let count = 0;
     for (const cid of channelIds) {
       const summary = chatSummaries[cid];
       if (!summary?.lastMessageAt) continue;
       if (summary.lastMessageSenderId === profile.uid) continue;
       const lastRead = lastReadMap[cid] ?? 0;
       if (summary.lastMessageAt.getTime() > lastRead) {
-        count += 1;
+        return true;
       }
     }
-    return count;
+    return false;
   }, [profile, chatThreadActivities, chatSummaries, lastReadMap]);
 
   if (phase !== 'ready' || !profile) {
@@ -520,59 +519,34 @@ export function App() {
             </div>
           )}
 
-          {/* 分頁 2：活動（預設清單檢視 ＋ 精簡月曆 ＋ 作用中篩選標籤） */}
+          {/* 分頁 2：活動（整合工具列 ＋ 預設清單檢視 ＋ 緊湊月曆） */}
           {desktopMainTab === 'activities' && (
-            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-4 main-bottom-pad sm:px-5 lg:px-8 lg:py-6">
-              <div className="mx-auto max-w-[920px] space-y-4">
-                {/* 頂部篩選控制列 */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    {activeFilterChips.length > 0 ? (
-                      <>
-                        {activeFilterChips.map((chip) => (
-                          <button
-                            key={chip.key}
-                            type="button"
-                            onClick={chip.onRemove}
-                            aria-label={`移除篩選條件：${chip.label}`}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-[8px] bg-[var(--color-text-primary)] px-2.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
-                          >
-                            <span>{chip.label}</span>
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => setFilters(DEFAULT_TIMELINE_FILTERS)}
-                          className="min-h-[34px] px-2 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                        >
-                          清除全部
-                        </button>
-                      </>
-                    ) : (
-                      <p className="text-xs font-medium text-[var(--color-text-secondary)]">
-                        探索群組挑戰、確認截止日與報名狀態
-                      </p>
-                    )}
+            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-3.5 main-bottom-pad sm:px-5 lg:px-8 lg:py-6">
+              <div className="mx-auto max-w-[920px] space-y-3.5">
+                {/* 作用中篩選標籤（僅在有篩選時顯示，不堆砌無意義說明文字） */}
+                {activeFilterChips.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {activeFilterChips.map((chip) => (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        onClick={chip.onRemove}
+                        aria-label={`移除篩選條件：${chip.label}`}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-[8px] bg-[var(--color-text-primary)] px-2.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
+                      >
+                        <span>{chip.label}</span>
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setFilters(DEFAULT_TIMELINE_FILTERS)}
+                      className="min-h-[32px] px-2 text-xs font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                    >
+                      清除全部
+                    </button>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setFilterModalOpen(true)}
-                    className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3.5 text-xs font-semibold transition ${
-                      activeFilterCount > 0
-                        ? 'border-[var(--color-text-primary)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'
-                        : 'border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)] hover:border-[var(--color-border-strong)]'
-                    }`}
-                  >
-                    <Filter className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                    <span className="tabular-nums">
-                      {activeFilterCount > 0
-                        ? `篩選 (${activeFilterCount})`
-                        : '篩選'}
-                    </span>
-                  </button>
-                </div>
+                )}
 
                 {activitiesError && (
                   <div className="rounded-[12px] bg-[var(--status-danger-bg)] px-4 py-3 text-xs font-medium text-[var(--status-danger)]">
@@ -589,6 +563,8 @@ export function App() {
                     usersById={usersById}
                     busyRsvpId={busyRsvpId}
                     showHolidays={filters.showHolidays}
+                    activeFilterCount={activeFilterCount}
+                    onOpenFilter={() => setFilterModalOpen(true)}
                     onSelectRsvp={handleRsvp}
                     onOpenDiscussion={handleOpenDiscussion}
                     onOpenComplete={setCompletingActivity}
@@ -640,7 +616,7 @@ export function App() {
                 activities={chatThreadActivities}
                 currentUid={profile.uid}
                 memberCount={memberCount}
-                activeChannelId={activeRightChannelId}
+                activeChannelId={null}
                 onSelectLobby={() => {
                   setActiveChannelType('lobby');
                   setMobileChatView('room');
@@ -734,7 +710,7 @@ export function App() {
       {/* 手機版底部固定 4 分頁導覽列：挑戰 | 活動 | 聊天室 | 我的 */}
       <BottomNavigation
         activeTab={activeTab}
-        unreadChatCount={unreadChatCount}
+        hasUnreadChat={hasUnreadChat}
         onChange={(tab) => {
           setActiveTab(tab);
           if (tab === 'chat') {

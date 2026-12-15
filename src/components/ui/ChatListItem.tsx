@@ -4,6 +4,7 @@ import { formatChatTimestamp } from '../../lib/dateUtils';
 
 interface ChatListItemProps {
   title: string;
+  metaLabel?: string;
   subtitle?: string;
   avatar: ReactNode;
   pinned?: boolean;
@@ -11,7 +12,7 @@ interface ChatListItemProps {
   lastMessageSender?: string | null;
   lastMessageText?: string | null;
   lastMessageAt?: Date | null;
-  unreadCount?: number;
+  hasUnread?: boolean;
   isActive?: boolean;
   onSelect: () => void;
   onDelete?: () => void;
@@ -19,6 +20,7 @@ interface ChatListItemProps {
 
 export function ChatListItem({
   title,
+  metaLabel,
   subtitle,
   avatar,
   pinned = false,
@@ -26,7 +28,7 @@ export function ChatListItem({
   lastMessageSender,
   lastMessageText,
   lastMessageAt,
-  unreadCount = 0,
+  hasUnread = false,
   isActive = false,
   onSelect,
   onDelete,
@@ -49,14 +51,23 @@ export function ChatListItem({
 
   return (
     <div
-      className={`relative flex min-h-[72px] items-center gap-1 pr-2 transition ${
-        isActive ? 'bg-[var(--color-bg-page)]' : 'hover:bg-[var(--color-bg-page)]/60'
+      className={`relative flex min-h-[64px] items-center gap-1 pr-1.5 transition ${
+        isActive
+          ? 'bg-[#FFF8F4]'
+          : 'bg-[var(--color-bg-card)] hover:bg-[var(--color-bg-page)]/60'
       }`}
     >
+      {isActive && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-[var(--color-brand)]"
+        />
+      )}
+
       <button
         type="button"
         onClick={onSelect}
-        className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-1 text-left"
+        className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-3.5 pr-1 text-left"
       >
         <div className="shrink-0">{avatar}</div>
 
@@ -72,6 +83,11 @@ export function ChatListItem({
               <p className="truncate text-sm font-bold text-[var(--color-text-primary)]">
                 {title}
               </p>
+              {metaLabel && (
+                <span className="tabular-nums shrink-0 text-[11px] font-medium text-[var(--color-text-secondary)]">
+                  · {metaLabel}
+                </span>
+              )}
               {badgeText && (
                 <span className="shrink-0 rounded-[5px] bg-[var(--status-success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--status-success)]">
                   {badgeText}
@@ -86,7 +102,7 @@ export function ChatListItem({
             )}
           </div>
 
-          <div className="mt-1 flex items-center justify-between gap-2">
+          <div className="mt-0.5 flex items-center justify-between gap-2">
             <p className="min-w-0 flex-1 truncate text-xs text-[var(--color-text-secondary)]">
               {hasMessage ? (
                 <>
@@ -102,16 +118,18 @@ export function ChatListItem({
               )}
             </p>
 
-            {unreadCount > 0 && (
-              <span className="tabular-nums inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-accessible)] px-1.5 text-[11px] font-bold leading-none text-white">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
+            {/* 真實未讀狀態以精簡橘色圓點呈現，不偽造未讀數字 */}
+            {hasUnread && (
+              <span
+                aria-label="有未讀訊息"
+                className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--color-brand)]"
+              />
             )}
           </div>
         </div>
       </button>
 
-      {/* 更多選單：取代直接外露的垃圾桶按鈕 */}
+      {/* 更多選單：維持不外露垃圾桶按鈕 */}
       {onDelete && (
         <div ref={menuRef} className="relative shrink-0">
           <button
@@ -122,7 +140,7 @@ export function ChatListItem({
             }}
             aria-label={`${title} 更多選項`}
             aria-expanded={menuOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
           >
             <MoreHorizontal className="h-4 w-4" strokeWidth={2} />
           </button>

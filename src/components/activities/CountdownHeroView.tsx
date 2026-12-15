@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Flag } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Timer } from 'lucide-react';
 import type { Activity, RsvpStatus, UserProfile } from '../../types/models';
 import { isPastActivity } from '../../lib/dateUtils';
-import { isBaiyueActivity } from '../../lib/sportMeta';
 import { CountdownCard } from '../ui/CountdownCard';
 import { CompactEventRow } from '../ui/CompactEventRow';
 import { EmptyState } from '../ui/EmptyState';
+import { TeamStatsBar } from './TeamStatsBar';
 
 interface CountdownHeroViewProps {
   activities: Activity[];
@@ -48,6 +48,7 @@ export function CountdownHeroView({
     return () => window.clearInterval(timer);
   }, []);
 
+  // 嚴格排除已完成、已取消、日期已過之活動
   const upcomingActivities = useMemo(() => {
     return activities
       .filter(
@@ -59,41 +60,29 @@ export function CountdownHeroView({
       .sort((a, b) => a.eventDate.getTime() - b.eventDate.getTime());
   }, [activities]);
 
-  const teamStats = useMemo(() => {
-    const completed = activities.filter((a) => a.completed);
-    const baiyueSet = new Set<string>();
-    let raceCount = 0;
-    for (const act of completed) {
-      if (isBaiyueActivity(act)) {
-        baiyueSet.add(act.peakInfo?.name || act.id);
-      }
-      if (act.category === 'marathon' || act.category === 'harco') {
-        raceCount += 1;
-      }
-    }
-    return {
-      totalCompleted: completed.length,
-      baiyueCompleted: baiyueSet.size,
-      raceCompleted: raceCount,
-    };
-  }, [activities]);
-
   const safeIndex =
     upcomingActivities.length > 0
       ? Math.min(activeIndex, upcomingActivities.length - 1)
       : 0;
   const current = upcomingActivities[safeIndex] ?? null;
 
+  // 下方僅顯示其餘即將到來的挑戰，避免與 Hero 卡片重複並確保筆數完全一致
+  const otherUpcoming = useMemo(() => {
+    if (!current) return [];
+    return upcomingActivities.filter((act) => act.id !== current.id);
+  }, [upcomingActivities, current]);
+
   if (!current) {
     return (
-      <div className="mx-auto max-w-[920px] px-4 py-8 sm:px-5">
+      <div className="mx-auto max-w-[920px] space-y-5 px-4 py-6 sm:px-5">
         <EmptyState
-          icon={Flag}
+          icon={Timer}
           title="目前沒有即將到來的挑戰"
           description="新增下一場馬拉松、百岳、HYROX 或游泳賽事，開始與夥伴一起倒數。"
           actionLabel="新增活動"
           onAction={onOpenCreateActivity}
         />
+        <TeamStatsBar activities={activities} />
       </div>
     );
   }
@@ -135,69 +124,90 @@ export function CountdownHeroView({
   };
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-6 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
-      {/* 1. 深色品牌主視覺倒數卡片（內容自適應高度） */}
-      <CountdownCard
-        activity={current}
-        countdown={countdown}
-        currentUid={currentUid}
-        usersById={usersById}
-        currentIndex={safeIndex}
-        totalCount={upcomingActivities.length}
-        rsvpBusy={busyRsvpId === current.id}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onSelectRsvp={onSelectRsvp}
-        onOpenDetail={onOpenDetail}
-        onOpenDiscussion={onOpenDiscussion}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-      />
+    <div className="mx-auto max-w-[920px] space-y-5 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
+      {/* 1. 標題列：下一場挑戰 ＋ 明確切換器 */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
+            下一場挑戰
+          </h1>
 
-      {/* 2. 即將到來的挑戰清單（一覽近期多場活動） */}
-      <section aria-label="即將到來的挑戰" className="space-y-3">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-            即將到來的挑戰
-          </h3>
-          <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
-            共 {upcomingActivities.length} 場
-          </span>
+          {hasMultiple && (
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="上一場挑戰"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
+              </button>
+              <span className="tabular-nums min-w-[36px] text-center text-xs font-semibold text-[var(--color-text-secondary)]">
+                {safeIndex + 1} / {upcomingActivities.length}
+              </span>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="下一場挑戰"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="space-y-2.5">
-          {upcomingActivities.map((act, idx) => (
-            <CompactEventRow
-              key={act.id}
-              activity={act}
-              currentUid={currentUid}
-              usersById={usersById}
-              isActive={idx === safeIndex}
-              onClick={() => {
-                if (idx === safeIndex) {
-                  onOpenDetail(act);
-                } else {
-                  setActiveIndex(idx);
-                }
-              }}
-            />
-          ))}
-        </div>
-      </section>
+        <CountdownCard
+          activity={current}
+          countdown={countdown}
+          currentUid={currentUid}
+          usersById={usersById}
+          rsvpBusy={busyRsvpId === current.id}
+          onSelectRsvp={onSelectRsvp}
+          onOpenDetail={onOpenDetail}
+          onOpenDiscussion={onOpenDiscussion}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        />
+      </div>
 
-      {/* 3. 低調團隊累積成就列 */}
-      {teamStats.totalCompleted > 0 && (
-        <footer className="tabular-nums flex flex-wrap items-center justify-between gap-2 rounded-[12px] bg-[var(--color-bg-card)] px-4 py-3 text-xs text-[var(--color-text-secondary)]">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--color-text-primary)]">
-            <Award className="h-4 w-4 shrink-0 text-[var(--color-brand)]" strokeWidth={2} />
-            團隊已累積完賽 {teamStats.totalCompleted} 場
-          </span>
-          <span>
-            百岳 {teamStats.baiyueCompleted} 座 · 馬拉松／HYROX{' '}
-            {teamStats.raceCompleted} 場
-          </span>
-        </footer>
+      {/* 2. 其餘即將到來的挑戰（不重複 Hero 活動，筆數與實際呈現完全一致） */}
+      {otherUpcoming.length > 0 && (
+        <section aria-label="其他即將到來的挑戰" className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <h2 className="text-sm font-bold text-[var(--color-text-primary)]">
+              即將到來的挑戰
+            </h2>
+            <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
+              共 {otherUpcoming.length} 場
+            </span>
+          </div>
+
+          <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-[12px] bg-[var(--color-bg-card)]">
+            {otherUpcoming.map((act) => {
+              const targetIdx = upcomingActivities.findIndex(
+                (item) => item.id === act.id
+              );
+              return (
+                <CompactEventRow
+                  key={act.id}
+                  activity={act}
+                  currentUid={currentUid}
+                  usersById={usersById}
+                  onClick={() => {
+                    if (targetIdx >= 0) {
+                      setActiveIndex(targetIdx);
+                    }
+                  }}
+                />
+              );
+            })}
+          </div>
+        </section>
       )}
+
+      {/* 3. 團隊累積戰績（保留原有 TeamStatsBar 並精修呈現） */}
+      <TeamStatsBar activities={activities} />
     </div>
   );
 }

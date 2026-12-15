@@ -1,10 +1,10 @@
 import {
   CalendarDays,
-  Flag,
+  Eye,
   Plus,
+  Timer,
   UserCheck,
   WifiOff,
-  Eye,
 } from 'lucide-react';
 import type { MainTab } from './BottomNavigation';
 import type { UserProfile } from '../../types/models';
@@ -110,7 +110,7 @@ export function AppHeader({
           >
             {(
               [
-                { key: 'countdown', label: '挑戰', icon: Flag },
+                { key: 'countdown', label: '挑戰', icon: Timer },
                 { key: 'activities', label: '活動', icon: CalendarDays },
                 { key: 'mine', label: '我的', icon: UserCheck },
               ] as const

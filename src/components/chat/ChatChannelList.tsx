@@ -39,15 +39,16 @@ export function ChatChannelList({
   const [searchQuery, setSearchQuery] = useState('');
   const [archiveOpen, setArchiveOpen] = useState(false);
 
+  const currentYear = useMemo(() => new Date().getFullYear(), []);
   const lobbyTitle = lobbyMeta.name || '群組聊天大廳';
   const lobbySummary = summaries[LOBBY_CHANNEL_ID];
 
-  const getUnreadCount = (channelId: string): number => {
+  const hasUnread = (channelId: string): boolean => {
     const summary = summaries[channelId];
-    if (!summary?.lastMessageAt) return 0;
-    if (summary.lastMessageSenderId === currentUid) return 0;
+    if (!summary?.lastMessageAt) return false;
+    if (summary.lastMessageSenderId === currentUid) return false;
     const lastRead = lastReadMap[channelId] ?? 0;
-    return summary.lastMessageAt.getTime() > lastRead ? 1 : 0;
+    return summary.lastMessageAt.getTime() > lastRead;
   };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -61,7 +62,7 @@ export function ChatChannelList({
     );
   }, [lobbyTitle, lobbySummary, normalizedQuery]);
 
-  // 依最後訊息時間排序（最新訊息在前；尚無訊息者依活動日期排序）
+  // 依最後訊息時間排序（最新訊息在前；尚無摘要者依活動日期排序）
   const { activeThreads, archivedThreads } = useMemo(() => {
     const filterFn = (act: Activity) => {
       if (!normalizedQuery) return true;
@@ -107,17 +108,19 @@ export function ChatChannelList({
       act.title
     );
     const SportIcon = sport.icon;
+    // 跨年度活動顯示年份，避免日期混淆
+    const includeYear = act.eventDate.getFullYear() !== currentYear;
 
     return (
       <ChatListItem
         key={act.id}
         title={summary?.name || act.title}
-        subtitle={`${sport.label} · ${formatActivityDateRange(act.eventDate, act.endDate, false)}`}
+        subtitle={`${sport.label} · ${formatActivityDateRange(act.eventDate, act.endDate, includeYear)}`}
         badgeText={act.completed ? '已完賽' : undefined}
         lastMessageSender={summary?.lastMessageSenderName}
         lastMessageText={summary?.lastMessageText}
         lastMessageAt={summary?.lastMessageAt}
-        unreadCount={getUnreadCount(channelId)}
+        hasUnread={hasUnread(channelId)}
         isActive={activeChannelId === channelId}
         avatar={
           <div
@@ -125,9 +128,9 @@ export function ChatChannelList({
               backgroundColor: sport.bgColor,
               color: sport.textColor,
             }}
-            className="flex h-11 w-11 items-center justify-center rounded-[12px]"
+            className="flex h-10 w-10 items-center justify-center rounded-[10px]"
           >
-            <SportIcon className="h-5 w-5" strokeWidth={2} />
+            <SportIcon className="h-[18px] w-[18px]" strokeWidth={2} />
           </div>
         }
         onSelect={() => onSelectActivity(act)}
@@ -137,49 +140,50 @@ export function ChatChannelList({
   };
 
   return (
-    <div className="thin-scrollbar flex-1 overflow-y-auto bg-[var(--color-bg-page)] px-4 py-4 sm:px-5">
-      <div className="mx-auto max-w-2xl space-y-5">
-        {/* 聊天室搜尋欄 */}
+    <div className="thin-scrollbar flex-1 overflow-y-auto bg-[var(--color-bg-page)] px-4 py-3.5 sm:px-5">
+      <div className="mx-auto max-w-2xl space-y-4">
+        {/* 低視覺權重搜尋欄 */}
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-secondary)]"
             strokeWidth={2}
           />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="搜尋聊天室或活動討論串…"
-            aria-label="搜尋聊天室或活動討論串"
-            className="h-11 w-full rounded-[12px] border border-[var(--color-border)] bg-[var(--color-bg-card)] pl-10 pr-10 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-text-primary)] focus:outline-none sm:text-sm"
+            placeholder="搜尋聊天室或活動討論…"
+            aria-label="搜尋聊天室或活動討論"
+            className="h-10 w-full rounded-[10px] border border-transparent bg-[var(--color-bg-subtle)] pl-9 pr-9 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] transition focus:border-[var(--color-border-strong)] focus:bg-[var(--color-bg-card)] focus:outline-none sm:text-sm"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="清除搜尋"
-              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-page)]"
+              className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-white/70"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        {/* 1. 置頂主要群組聊天室 */}
+        {/* 1. 置頂主要群組聊天室（明確標示成員數語意） */}
         {lobbyMatches && (
-          <section className="space-y-2">
-            <p className="px-1 text-xs font-semibold text-[var(--color-text-secondary)]">
+          <section className="space-y-1.5">
+            <p className="px-0.5 text-xs font-semibold text-[var(--color-text-secondary)]">
               主要群組
             </p>
             <div className="overflow-hidden rounded-[12px] bg-[var(--color-bg-card)]">
               <ChatListItem
-                title={`${lobbyTitle} (${memberCount})`}
+                title={lobbyTitle}
+                metaLabel={`${memberCount} 位成員`}
                 subtitle="全員同步賽事、裝備與集合資訊"
                 pinned
                 lastMessageSender={lobbySummary?.lastMessageSenderName}
                 lastMessageText={lobbySummary?.lastMessageText}
                 lastMessageAt={lobbySummary?.lastMessageAt}
-                unreadCount={getUnreadCount(LOBBY_CHANNEL_ID)}
+                hasUnread={hasUnread(LOBBY_CHANNEL_ID)}
                 isActive={activeChannelId === LOBBY_CHANNEL_ID}
                 avatar={
                   <UserAvatar
@@ -198,12 +202,12 @@ export function ChatChannelList({
         )}
 
         {/* 2. 進行中活動討論串 */}
-        <section className="space-y-2">
-          <div className="flex items-center justify-between px-1">
+        <section className="space-y-1.5">
+          <div className="flex items-center justify-between px-0.5">
             <p className="text-xs font-semibold text-[var(--color-text-secondary)]">
               活動討論串
             </p>
-            <span className="tabular-nums text-xs font-medium text-[var(--color-text-secondary)]">
+            <span className="tabular-nums text-[11px] font-medium text-[var(--color-text-secondary)]">
               {activeThreads.length} 個
             </span>
           </div>
@@ -231,12 +235,12 @@ export function ChatChannelList({
 
         {/* 3. 已完賽活動歸檔檢視 */}
         {archivedThreads.length > 0 && (
-          <section className="space-y-2">
+          <section className="space-y-1.5">
             <button
               type="button"
               onClick={() => setArchiveOpen((prev) => !prev)}
               aria-expanded={archiveOpen || Boolean(normalizedQuery)}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-[12px] bg-[var(--color-bg-card)] px-4 py-2.5 text-left transition hover:bg-neutral-50"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-[12px] bg-[var(--color-bg-card)] px-3.5 py-2 text-left transition hover:bg-neutral-50"
             >
               <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--color-text-secondary)]">
                 <Archive className="h-4 w-4" strokeWidth={2} />

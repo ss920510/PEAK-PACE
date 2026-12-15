@@ -1,19 +1,19 @@
-import { CalendarDays, Flag, MessageSquare, User } from 'lucide-react';
+import { CalendarDays, MessageSquare, Timer, User } from 'lucide-react';
 
 export type MainTab = 'countdown' | 'activities' | 'chat' | 'mine';
 
 interface BottomNavigationProps {
   activeTab: MainTab;
-  unreadChatCount?: number;
+  hasUnreadChat?: boolean;
   onChange: (tab: MainTab) => void;
 }
 
 const NAV_ITEMS: Array<{
   key: MainTab;
   label: string;
-  icon: typeof Flag;
+  icon: typeof Timer;
 }> = [
-  { key: 'countdown', label: '挑戰', icon: Flag },
+  { key: 'countdown', label: '挑戰', icon: Timer },
   { key: 'activities', label: '活動', icon: CalendarDays },
   { key: 'chat', label: '聊天室', icon: MessageSquare },
   { key: 'mine', label: '我的', icon: User },
@@ -21,7 +21,7 @@ const NAV_ITEMS: Array<{
 
 export function BottomNavigation({
   activeTab,
-  unreadChatCount = 0,
+  hasUnreadChat = false,
   onChange,
 }: BottomNavigationProps) {
   return (
@@ -32,7 +32,7 @@ export function BottomNavigation({
       <div className="grid grid-cols-4">
         {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
           const active = activeTab === key;
-          const showBadge = key === 'chat' && unreadChatCount > 0;
+          const showDot = key === 'chat' && hasUnreadChat;
 
           return (
             <button
@@ -49,18 +49,19 @@ export function BottomNavigation({
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-5 top-0 h-[2.5px] rounded-b-full bg-[var(--color-brand)]"
+                  className="absolute top-0 h-[2.5px] w-7 rounded-b-full bg-[var(--color-brand)]"
                 />
               )}
               <span className="relative">
-                <Icon className="h-5 w-5" strokeWidth={active ? 2.25 : 1.85} />
-                {showBadge && (
-                  <span className="tabular-nums absolute -right-2.5 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--color-brand-accessible)] px-1 text-[10px] font-bold leading-none text-white">
-                    {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                  </span>
+                <Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.85} />
+                {showDot && (
+                  <span
+                    aria-label="有未讀訊息"
+                    className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-[var(--color-brand)] ring-2 ring-white"
+                  />
                 )}
               </span>
-              <span className="whitespace-nowrap">{label}</span>
+              <span className="whitespace-nowrap leading-none">{label}</span>
             </button>
           );
         })}

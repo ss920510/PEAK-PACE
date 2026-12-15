@@ -105,13 +105,13 @@ export function getSportVisualMeta(
 }
 
 export interface ActivityLifecycleStatus {
-  kind: 'cancelled' | 'completed' | 'lottery' | 'registering' | 'tentative' | 'confirmed' | 'past';
+  kind: 'cancelled' | 'completed' | 'registering' | 'tentative' | 'confirmed' | 'past';
   label: string;
   tone: 'danger' | 'success' | 'warning' | 'neutral';
 }
 
 /**
- * 明確區分「活動進度／官方報名狀態」與「個人參與意願（衝了／再看看／先 Pass）」
+ * 明確區分「活動進度／報名截止狀態」與「個人參與意願（衝了／再看看／先 Pass）」
  */
 export function getActivityLifecycleStatus(
   activity: Activity
@@ -132,10 +132,9 @@ export function getActivityLifecycleStatus(
   if (activity.registrationDeadline) {
     const dl = getDeadlineCountdown(activity.registrationDeadline);
     if (!dl.isExpired) {
-      const isLottery = /抽籤|抽選/i.test(activity.description);
       return {
-        kind: isLottery ? 'lottery' : 'registering',
-        label: isLottery ? '抽籤中' : '報名中',
+        kind: 'registering',
+        label: '報名中',
         tone: dl.isUrgent ? 'danger' : 'warning',
       };
     }
