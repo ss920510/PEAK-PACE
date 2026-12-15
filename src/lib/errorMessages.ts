@@ -24,8 +24,17 @@ export function mapFirebaseErrorToZhTW(error: unknown): string {
     'failed-precondition':
       '資料庫查詢索引尚未建立完成，請聯繫管理員部署 firestore.indexes.json。',
     'resource-exhausted': '目前系統讀寫量已達今日免費額度上限，請明天再試。',
-    'invalid-argument': '輸入內容格式不符或超出字數限制，請檢查後再送出。',
   };
+
+  if (code === 'invalid-argument') {
+    if (/maximum allowed size|too large|exceeds/i.test(message)) {
+      return '資料容量超出上限，請更換較小的紀念照片或精簡備註內容。';
+    }
+    if (/Unsupported field value:\s*undefined/i.test(message)) {
+      return '部分選填欄位格式異常（含空值定義），請重新整理頁面後再試。';
+    }
+    return '資料格式無法寫入雲端資料庫，請檢查日期、連結或照片格式後再試。';
+  }
 
   if (code && map[code]) {
     return map[code];

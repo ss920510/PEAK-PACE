@@ -96,7 +96,7 @@ function parseCompletionInvites(
   return result;
 }
 
-function parsePeakInfo(raw: unknown): PeakInfo | null {
+function sanitizePeakInfo(raw: unknown): PeakInfo | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   if (
@@ -106,15 +106,43 @@ function parsePeakInfo(raw: unknown): PeakInfo | null {
     typeof obj.name === 'string' &&
     obj.name.trim()
   ) {
-    return {
+    const clean: PeakInfo = {
       group: obj.group,
       name: obj.name.trim(),
-      county: typeof obj.county === 'string' ? obj.county : undefined,
-      elevation: typeof obj.elevation === 'number' ? obj.elevation : undefined,
-      number: typeof obj.number === 'number' ? obj.number : undefined,
     };
+    if (typeof obj.county === 'string' && obj.county.trim()) {
+      clean.county = obj.county.trim();
+    }
+    if (typeof obj.elevation === 'number' && Number.isFinite(obj.elevation)) {
+      clean.elevation = obj.elevation;
+    }
+    if (typeof obj.number === 'number' && Number.isFinite(obj.number)) {
+      clean.number = obj.number;
+    }
+    return clean;
   }
   return null;
+}
+
+function isSamePeakInfo(a: PeakInfo | null, b: PeakInfo | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.group === b.group &&
+    a.name === b.name &&
+    (a.county ?? null) === (b.county ?? null) &&
+    (a.elevation ?? null) === (b.elevation ?? null) &&
+    (a.number ?? null) === (b.number ?? null)
+  );
+}
+
+function isSameDate(
+  a: Date | null | undefined,
+  b: Date | null | undefined
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.getTime() === b.getTime();
 }
 
 export function useActivities() {
@@ -162,7 +190,7 @@ export function useActivities() {
             category,
             customSportName:
               typeof d.customSportName === 'string' ? d.customSportName : null,
-            peakInfo: parsePeakInfo(d.peakInfo),
+            peakInfo: sanitizePeakInfo(d.peakInfo),
             eventDate: d.eventDate?.toDate?.() ?? new Date(),
             registrationDeadline: d.registrationDeadline?.toDate?.() ?? null,
             endDate: d.endDate?.toDate?.() ?? null,
@@ -285,7 +313,10 @@ export function useActivities() {
             input.category === 'other'
               ? input.customSportName?.trim() || null
               : null,
-          peakInfo: input.category === 'hiking' ? input.peakInfo : null,
+          peakInfo:
+            input.category === 'hiking'
+              ? sanitizePeakInfo(input.peakInfo)
+              : null,
           eventDate: Timestamp.fromDate(input.eventDate),
           endDate: input.endDate ? Timestamp.fromDate(input.endDate) : null,
           registrationDeadline: input.registrationDeadline
@@ -319,37 +350,126 @@ export function useActivities() {
     async (activityId: string, input: ActivityFormInput) => {
       if (!profile) throw new Error('尚未登入，無法編輯挑戰。');
 
+      const cleanInput: ActivityFormInput = {
+        title: input.title.trim(),
+        category: input.category,
+        customSportName:
+          input.category === 'other'
+            ? input.customSportName?.trim() || null
+            : null,
+        peakInfo:
+          input.category === 'hiking'
+            ? sanitizePeakInfo(input.peakInfo)
+            : null,
+        eventDate: input.eventDate,
+        endDate: input.endDate ?? null,
+        registrationDeadline: input.registrationDeadline ?? null,
+        location: input.location.trim(),
+        locationUrl: input.locationUrl?.trim() || null,
+        description: input.description.trim(),
+        memoryPhotoUrl: input.memoryPhotoUrl ?? null,
+      };
+
       if (isDemoMode) {
-        updateDemoActivity(activityId, input);
+        updateDemoActivity(activityId, cleanInput);
         return;
       }
       if (!db) throw new Error('資料庫尚未就緒。');
 
+      // 僅送出實際變更的欄位（並確保不含任何 undefined 值）
+      const existing = activities.find((a) => a.id === activityId) ?? null;
+      const patch: Record<string, unknown> = {};
+
+      if (!existing) {
+        patch.title = cleanInput.title;
+        patch.category = cleanInput.category;
+        patch.customSportName = cleanInput.customSportName;
+        patch.peakInfo = cleanInput.peakInfo;
+        patch.eventDate = Timestamp.fromDate(cleanInput.eventDate);
+        patch.endDate = cleanInput.endDate
+          ? Timestamp.fromDate(cleanInput.endDate)
+          : null;
+        patch.registrationDeadline = cleanInput.registrationDeadline
+          ? Timestamp.fromDate(cleanInput.registrationDeadline)
+          : null;
+        patch.location = cleanInput.location;
+        patch.locationUrl = cleanInput.locationUrl;
+        patch.description = cleanInput.description;
+        patch.memoryPhotoUrl = cleanInput.memoryPhotoUrl ?? null;
+      } else {
+        if (cleanInput.title !== existing.title) {
+          patch.title = cleanInput.title;
+        }
+        if (cleanInput.category !== existing.category) {
+          patch.category = cleanInput.category;
+        }
+        if (
+          cleanInput.customSportName !== (existing.customSportName ?? null)
+        ) {
+          patch.customSportName = cleanInput.customSportName;
+        }
+        if (
+          !isSamePeakInfo(
+            cleanInput.peakInfo,
+            sanitizePeakInfo(existing.peakInfo)
+          )
+        ) {
+          patch.peakInfo = cleanInput.peakInfo;
+        }
+        if (!isSameDate(cleanInput.eventDate, existing.eventDate)) {
+          patch.eventDate = Timestamp.fromDate(cleanInput.eventDate);
+        }
+        if (!isSameDate(cleanInput.endDate, existing.endDate)) {
+          patch.endDate = cleanInput.endDate
+            ? Timestamp.fromDate(cleanInput.endDate)
+            : null;
+        }
+        if (
+          !isSameDate(
+            cleanInput.registrationDeadline,
+            existing.registrationDeadline
+          )
+        ) {
+          patch.registrationDeadline = cleanInput.registrationDeadline
+            ? Timestamp.fromDate(cleanInput.registrationDeadline)
+            : null;
+        }
+        if (cleanInput.location !== existing.location) {
+          patch.location = cleanInput.location;
+        }
+        if (cleanInput.locationUrl !== (existing.locationUrl ?? null)) {
+          patch.locationUrl = cleanInput.locationUrl;
+        }
+        if (cleanInput.description !== existing.description) {
+          patch.description = cleanInput.description;
+        }
+        if (
+          (cleanInput.memoryPhotoUrl ?? null) !==
+          (existing.memoryPhotoUrl ?? null)
+        ) {
+          patch.memoryPhotoUrl = cleanInput.memoryPhotoUrl ?? null;
+        }
+      }
+
+      // 若未修改任何欄位，直接結束不送出多餘寫入
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      patch.updatedAt = serverTimestamp();
+
       try {
-        await updateDoc(doc(db, 'activities', activityId), {
-          title: input.title.trim(),
-          category: input.category,
-          customSportName:
-            input.category === 'other'
-              ? input.customSportName?.trim() || null
-              : null,
-          peakInfo: input.category === 'hiking' ? input.peakInfo : null,
-          eventDate: Timestamp.fromDate(input.eventDate),
-          endDate: input.endDate ? Timestamp.fromDate(input.endDate) : null,
-          registrationDeadline: input.registrationDeadline
-            ? Timestamp.fromDate(input.registrationDeadline)
-            : null,
-          location: input.location.trim(),
-          locationUrl: input.locationUrl?.trim() || null,
-          description: input.description.trim(),
-          memoryPhotoUrl: input.memoryPhotoUrl ?? null,
-          updatedAt: serverTimestamp(),
-        });
+        await updateDoc(doc(db, 'activities', activityId), patch);
       } catch (err) {
+        console.error('[updateActivity] Firestore update failed:', {
+          activityId,
+          changedKeys: Object.keys(patch),
+          error: err,
+        });
         throw new Error(mapFirebaseErrorToZhTW(err));
       }
     },
-    [profile, isDemoMode]
+    [profile, isDemoMode, activities]
   );
 
   const deleteActivity = useCallback(

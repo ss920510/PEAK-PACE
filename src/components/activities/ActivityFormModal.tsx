@@ -145,11 +145,19 @@ export function ActivityFormModal({
     const cleanLocationUrl = locationUrl.trim();
 
     if (!cleanTitle) {
-      setError('請輸入挑戰名稱。');
+      setError('請輸入活動名稱。');
+      return;
+    }
+    if (cleanTitle.length > 60) {
+      setError('活動名稱最多 60 個字，請縮短後再送出。');
       return;
     }
     if (category === 'other' && !cleanCustomSport) {
       setError('選擇「其他」分類時，請輸入自訂運動名稱。');
+      return;
+    }
+    if (category === 'other' && cleanCustomSport.length > 20) {
+      setError('自訂運動名稱最多 20 個字，請縮短後再送出。');
       return;
     }
     if (!dateTimeValue) {
@@ -194,6 +202,14 @@ export function ActivityFormModal({
 
     if (!cleanLocation) {
       setError('請輸入地點。');
+      return;
+    }
+    if (cleanLocation.length > 100) {
+      setError('地點最多 100 個字，請縮短後再送出。');
+      return;
+    }
+    if (description.trim().length > 2000) {
+      setError('備註最多 2000 個字，請精簡後再送出。');
       return;
     }
     if (cleanLocationUrl && !cleanLocationUrl.startsWith('https://')) {
