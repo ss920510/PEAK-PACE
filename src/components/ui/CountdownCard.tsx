@@ -47,12 +47,16 @@ function LiveCountdown({
   endDate,
   status,
   completed,
+  isTentative,
 }: {
   targetDate: Date;
   endDate?: Date | null;
   status: Activity['status'];
   completed?: boolean;
+  isTentative?: boolean;
 }) {
+  const isDateOnlyMidnight =
+    targetDate.getHours() === 0 && targetDate.getMinutes() === 0;
   const targetMs = targetDate.getTime();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -97,47 +101,43 @@ function LiveCountdown({
     );
   }
 
+  const leadLabel = isTentative
+    ? '距離暫定出發日還有'
+    : isDateOnlyMidnight
+      ? '距離活動日還有'
+      : '距離出發還有';
+
   return (
-    <div
-      aria-live="off"
-      className="flex max-w-full items-baseline justify-center gap-3 min-[360px]:gap-4 sm:gap-7"
-    >
-      {/* 天數：最大字級＋品牌亮橘 */}
-      <div className="flex items-baseline gap-1">
-        <span className="font-display text-[54px] font-extrabold leading-[0.84] tracking-tight text-[var(--color-brand)] min-[360px]:text-[66px] sm:text-[84px]">
+    <div aria-live="off" className="flex w-full flex-col items-center">
+      <p className="mb-3 text-xs font-medium tracking-wider text-neutral-400">
+        {leadLabel}
+      </p>
+
+      {/* 2 列 CSS Grid：第一列四組數字共享同一基準線，第二列單位正中對齊數字下方，支援 3–4 位數天數不溢出 */}
+      <div className="grid max-w-full grid-cols-[auto_auto_auto_auto] items-baseline justify-center gap-x-4 gap-y-1.5 min-[360px]:gap-x-5 sm:gap-x-8">
+        <span className="font-display text-center text-[52px] font-extrabold leading-[0.86] tracking-tight text-[var(--color-brand)] min-[360px]:text-[64px] sm:text-[82px]">
           {days}
         </span>
-        <span className="text-xs font-semibold text-neutral-300 min-[360px]:text-sm sm:text-base">
-          天
-        </span>
-      </div>
-
-      {/* 小時：次要大型白色數字 */}
-      <div className="flex items-baseline gap-0.5 min-[360px]:gap-1">
-        <span className="font-display inline-block min-w-[2ch] text-right text-[36px] font-bold leading-[0.84] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
+        <span className="font-display min-w-[2ch] text-center text-[36px] font-bold leading-[0.86] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
           {String(hours).padStart(2, '0')}
         </span>
-        <span className="text-xs font-semibold text-neutral-400 min-[360px]:text-sm sm:text-base">
-          時
-        </span>
-      </div>
-
-      {/* 分鐘：次要大型白色數字 */}
-      <div className="flex items-baseline gap-0.5 min-[360px]:gap-1">
-        <span className="font-display inline-block min-w-[2ch] text-right text-[36px] font-bold leading-[0.84] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
+        <span className="font-display min-w-[2ch] text-center text-[36px] font-bold leading-[0.86] tracking-tight text-white min-[360px]:text-[44px] sm:text-[56px]">
           {String(minutes).padStart(2, '0')}
         </span>
-        <span className="text-xs font-semibold text-neutral-400 min-[360px]:text-sm sm:text-base">
-          分
-        </span>
-      </div>
-
-      {/* 秒數：較小字級＋低視覺權重灰白色，每秒即時更新 */}
-      <div className="flex items-baseline gap-0.5">
-        <span className="font-display inline-block min-w-[2ch] text-right text-[24px] font-semibold leading-[0.84] tracking-tight text-neutral-400 min-[360px]:text-[28px] sm:text-[36px]">
+        <span className="font-display min-w-[2ch] text-center text-[24px] font-semibold leading-[0.86] tracking-tight text-neutral-400 min-[360px]:text-[28px] sm:text-[36px]">
           {String(seconds).padStart(2, '0')}
         </span>
-        <span className="text-[11px] font-medium text-neutral-500 min-[360px]:text-xs sm:text-sm">
+
+        <span className="text-center text-[11px] font-semibold text-neutral-300 sm:text-xs">
+          天
+        </span>
+        <span className="text-center text-[11px] font-medium text-neutral-400 sm:text-xs">
+          時
+        </span>
+        <span className="text-center text-[11px] font-medium text-neutral-400 sm:text-xs">
+          分
+        </span>
+        <span className="text-center text-[11px] font-medium text-neutral-500 sm:text-xs">
           秒
         </span>
       </div>
@@ -230,25 +230,18 @@ function SportBackdropArtwork({
           <path
             d="M0 240 C60 210, 108 172, 168 188 C228 204, 268 112, 326 120 C366 126, 392 158, 420 144 L420 420 L0 420 Z"
             fill="currentColor"
-            opacity="0.045"
+            opacity="0.028"
           />
           <path
             d="M0 296 C88 260, 152 198, 224 218 C286 235, 328 176, 378 190 C398 196, 412 208, 420 218 L420 420 L0 420 Z"
             fill="currentColor"
-            opacity="0.04"
+            opacity="0.024"
           />
           <path
             d="M0 240 C60 210, 108 172, 168 188 C228 204, 268 112, 326 120 C366 126, 392 158, 420 144"
             stroke="currentColor"
-            strokeWidth="1.2"
-            opacity="0.16"
-          />
-          <path
-            d="M120 278 C196 258, 264 218, 378 190"
-            stroke="currentColor"
             strokeWidth="1"
-            strokeDasharray="3 6"
-            opacity="0.11"
+            opacity="0.09"
           />
         </svg>
       )}
@@ -263,21 +256,21 @@ function SportBackdropArtwork({
           <path
             d="M36 420 C145 268, 265 152, 420 68"
             stroke="currentColor"
-            strokeWidth="2.2"
-            opacity="0.13"
+            strokeWidth="1.8"
+            opacity="0.07"
           />
           <path
             d="M90 420 C188 286, 294 180, 420 106"
             stroke="currentColor"
-            strokeWidth="1.8"
-            opacity="0.09"
+            strokeWidth="1.4"
+            opacity="0.05"
           />
           <path
             d="M144 420 C230 306, 322 212, 420 148"
             stroke="currentColor"
-            strokeWidth="1.4"
+            strokeWidth="1.2"
             strokeDasharray="8 8"
-            opacity="0.14"
+            opacity="0.075"
           />
         </svg>
       )}
@@ -292,20 +285,20 @@ function SportBackdropArtwork({
           <path
             d="M196 20 L292 180 L196 340"
             stroke="currentColor"
-            strokeWidth="18"
-            opacity="0.045"
+            strokeWidth="16"
+            opacity="0.022"
           />
           <path
             d="M256 20 L352 180 L256 340"
             stroke="currentColor"
-            strokeWidth="14"
-            opacity="0.065"
+            strokeWidth="12"
+            opacity="0.032"
           />
           <path
             d="M312 20 L408 180 L312 340"
             stroke="currentColor"
-            strokeWidth="10"
-            opacity="0.08"
+            strokeWidth="9"
+            opacity="0.04"
           />
         </svg>
       )}
@@ -320,19 +313,19 @@ function SportBackdropArtwork({
           <path
             d="M0 176 C68 152, 136 198, 208 174 C280 150, 348 194, 420 168 L420 420 L0 420 Z"
             fill="currentColor"
-            opacity="0.04"
+            opacity="0.025"
           />
           <path
             d="M0 218 C72 194, 146 238, 218 214 C290 190, 356 230, 420 208"
             stroke="currentColor"
-            strokeWidth="1.5"
-            opacity="0.13"
+            strokeWidth="1.3"
+            opacity="0.07"
           />
           <path
             d="M0 264 C78 242, 154 282, 232 258 C304 236, 362 270, 420 250"
             stroke="currentColor"
-            strokeWidth="1.2"
-            opacity="0.08"
+            strokeWidth="1.1"
+            opacity="0.045"
           />
         </svg>
       )}
@@ -460,7 +453,7 @@ export function CountdownCard({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       style={{ background: theme.bgStyle }}
-      className="relative flex min-h-[416px] flex-col justify-between overflow-hidden rounded-[16px] text-white sm:min-h-[448px]"
+      className="relative flex flex-col overflow-hidden rounded-[16px] text-white"
     >
       <SportBackdropArtwork
         sportKey={sport.key}
@@ -468,7 +461,7 @@ export function CountdownCard({
         fadeColor={theme.fadeColor}
       />
 
-      <div className="relative z-10 flex flex-1 flex-col justify-between p-5 sm:p-7">
+      <div className="relative z-10 flex flex-col gap-7 p-5 sm:gap-8 sm:p-7">
         {/* 1. 頂部：單一運動分類標籤（不重複品牌標語） */}
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -526,18 +519,19 @@ export function CountdownCard({
           </button>
         </div>
 
-        {/* 2. 水平置中大型即時倒數（含秒數獨立更新，無多餘外框與分隔線） */}
+        {/* 2. 水平置中大型即時倒數（單位在數字正下方，統一基準線） */}
         <button
           type="button"
           onClick={() => onOpenDetail(activity)}
           aria-label={`查看 ${activity.title} 詳細資料與倒數`}
-          className="my-6 flex flex-col items-center justify-center py-2 text-center"
+          className="flex flex-col items-center justify-center py-2 text-center"
         >
           <LiveCountdown
             targetDate={activity.eventDate}
             endDate={activity.endDate}
             status={activity.status}
             completed={activity.completed}
+            isTentative={lifecycle.kind === 'tentative'}
           />
 
           {activity.registrationDeadline &&

@@ -125,7 +125,7 @@ export function CountdownHeroView({
   };
 
   return (
-    <div className="mx-auto flex min-h-full max-w-[920px] flex-col justify-between gap-5 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
+    <div className="mx-auto flex max-w-[920px] flex-col gap-4 px-4 py-4 sm:px-5 lg:px-8 lg:py-6">
       {/* One Screen, One Purpose：全屏視覺焦點鎖定「距離我們下一次一起出發，還有多久？」 */}
       <div className="space-y-3">
         <div className="flex items-end justify-between gap-2">
