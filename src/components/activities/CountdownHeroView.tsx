@@ -151,29 +151,29 @@ export function CountdownHeroView({
             <h1 className="text-lg font-bold tracking-tight text-[var(--color-text-primary)]">
               下一場挑戰
             </h1>
-            <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
-              那些我們約好一起完成的挑戰
+            <p className="mt-0.5 text-xs font-medium text-[var(--color-text-secondary)]">
+              下一站，一起出發
             </p>
           </div>
 
           {hasMultiple && (
-            <div className="flex shrink-0 items-center gap-0.5 rounded-[10px] bg-[var(--color-bg-card)] p-0.5">
+            <div className="flex shrink-0 items-center gap-0.5">
               <button
                 type="button"
                 onClick={handlePrev}
                 aria-label="上一場挑戰"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
               </button>
-              <span className="tabular-nums min-w-[36px] text-center text-xs font-semibold text-[var(--color-text-secondary)]">
+              <span className="tabular-nums min-w-[34px] text-center text-xs font-semibold text-[var(--color-text-secondary)]">
                 {safeIndex + 1} / {upcomingActivities.length}
               </span>
               <button
                 type="button"
                 onClick={handleNext}
                 aria-label="下一場挑戰"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-page)]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-[var(--color-text-primary)] transition hover:bg-[var(--color-bg-subtle)]"
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
               </button>
@@ -195,34 +195,30 @@ export function CountdownHeroView({
         />
       </div>
 
-      {/* 精簡歷史紀錄入口：僅保留已完成數量的輕量文字摘要，不與倒數主視覺競爭 */}
+      {/* 低視覺權重精簡歷史紀錄入口 */}
       {teamStats.totalCompleted > 0 && (
         <button
           type="button"
           onClick={onViewCompletedHistory}
-          className="group flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[12px] bg-[var(--color-bg-card)] px-4 py-3 text-left transition hover:bg-neutral-50"
+          className="group flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[10px] px-2 py-2 text-left transition hover:bg-[var(--color-bg-subtle)]/70"
         >
           <span className="inline-flex min-w-0 items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
             <Award
-              className="h-4 w-4 shrink-0 text-[var(--color-brand)]"
-              strokeWidth={2}
+              className="h-4 w-4 shrink-0 text-[var(--color-text-secondary)]"
+              strokeWidth={1.9}
             />
             <span className="tabular-nums truncate">
-              已共同完成{' '}
-              <strong className="font-bold text-[var(--color-text-primary)]">
-                {teamStats.totalCompleted}
-              </strong>{' '}
-              場挑戰
+              已共同完成 {teamStats.totalCompleted} 場挑戰
               {teamStats.baiyueCompleted > 0
                 ? ` · 百岳 ${teamStats.baiyueCompleted} 座`
                 : ''}
             </span>
           </span>
 
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--color-text-primary)]">
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[var(--color-text-secondary)] transition group-hover:text-[var(--color-text-primary)]">
             <span>完成紀錄</span>
             <ChevronRight
-              className="h-4 w-4 text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-[var(--color-text-primary)]"
+              className="h-4 w-4 transition group-hover:translate-x-0.5"
               strokeWidth={2}
             />
           </span>

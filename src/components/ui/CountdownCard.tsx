@@ -38,61 +38,69 @@ interface CountdownCardProps {
 function getHeroTheme(sportKey: SportVisualMeta['key']): {
   bgStyle: string;
   horizonGlow: string;
+  fadeColor: string;
   accentTint: string;
 } {
   switch (sportKey) {
     case 'hiking':
       return {
         bgStyle:
-          'linear-gradient(160deg, #10241D 0%, #16211D 42%, #151615 100%)',
+          'linear-gradient(165deg, #10241D 0%, #151F1B 48%, #141514 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 68% 48% at 78% 18%, rgba(255, 128, 64, 0.20) 0%, rgba(8, 125, 92, 0.16) 45%, transparent 78%)',
+          'radial-gradient(ellipse 72% 52% at 74% 16%, rgba(255, 128, 64, 0.18) 0%, rgba(8, 125, 92, 0.18) 46%, transparent 80%)',
+        fadeColor: '#141514',
         accentTint: '#34D399',
       };
     case 'marathon':
       return {
         bgStyle:
-          'linear-gradient(160deg, #101A30 0%, #151B28 42%, #141517 100%)',
+          'linear-gradient(165deg, #101A30 0%, #141A26 48%, #141517 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 68% 48% at 78% 18%, rgba(255, 110, 48, 0.18) 0%, rgba(37, 99, 235, 0.20) 48%, transparent 78%)',
+          'radial-gradient(ellipse 72% 52% at 74% 16%, rgba(255, 110, 48, 0.16) 0%, rgba(37, 99, 235, 0.20) 48%, transparent 80%)',
+        fadeColor: '#141517',
         accentTint: '#60A5FA',
       };
     case 'harco':
       return {
         bgStyle:
-          'linear-gradient(160deg, #241910 0%, #1C1713 44%, #141414 100%)',
+          'linear-gradient(165deg, #241910 0%, #1B1612 48%, #141414 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 68% 48% at 78% 18%, rgba(255, 80, 0, 0.24) 0%, rgba(166, 106, 33, 0.18) 48%, transparent 78%)',
+          'radial-gradient(ellipse 72% 52% at 74% 16%, rgba(255, 80, 0, 0.22) 0%, rgba(166, 106, 33, 0.18) 48%, transparent 80%)',
+        fadeColor: '#141414',
         accentTint: '#F59E0B',
       };
     case 'swimming':
       return {
         bgStyle:
-          'linear-gradient(160deg, #0C222E 0%, #121F27 44%, #141618 100%)',
+          'linear-gradient(165deg, #0C222E 0%, #121E25 48%, #141618 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 68% 48% at 78% 18%, rgba(56, 189, 248, 0.22) 0%, rgba(2, 132, 199, 0.16) 48%, transparent 78%)',
+          'radial-gradient(ellipse 72% 52% at 74% 16%, rgba(56, 189, 248, 0.20) 0%, rgba(2, 132, 199, 0.16) 48%, transparent 80%)',
+        fadeColor: '#141618',
         accentTint: '#38BDF8',
       };
     default:
       return {
         bgStyle:
-          'linear-gradient(160deg, #201C19 0%, #181716 44%, #141414 100%)',
+          'linear-gradient(165deg, #201C19 0%, #181716 48%, #141414 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 68% 48% at 78% 18%, rgba(255, 80, 0, 0.20) 0%, transparent 75%)',
+          'radial-gradient(ellipse 72% 52% at 74% 16%, rgba(255, 80, 0, 0.18) 0%, transparent 78%)',
+        fadeColor: '#141414',
         accentTint: '#FB923C',
       };
   }
 }
 
 /**
- * 統一品牌風格之運動分類主視覺插畫（非虛構實景照片，兼具晨曦氛圍與戶外層次）
+ * 全高無縫融合之運動分類品牌主視覺（底部以漸層自然消融，無任何水平切斷線）
  */
 function SportBackdropArtwork({
   sportKey,
   horizonGlow,
+  fadeColor,
 }: {
   sportKey: SportVisualMeta['key'];
   horizonGlow: string;
+  fadeColor: string;
 }) {
   return (
     <div
@@ -104,68 +112,114 @@ function SportBackdropArtwork({
 
       {sportKey === 'hiking' && (
         <svg
-          viewBox="0 0 420 240"
+          viewBox="0 0 420 420"
           fill="none"
-          preserveAspectRatio="xMaxYMin slice"
-          className="absolute inset-x-0 top-0 h-56 w-full text-white"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full text-white"
         >
-          {/* 遠方柔和等高線與山稜 */}
           <path
-            d="M0 165 C55 148, 92 122, 148 134 C205 146, 248 76, 304 82 C348 87, 378 118, 420 104 L420 240 L0 240 Z"
+            d="M0 240 C60 210, 108 172, 168 188 C228 204, 268 112, 326 120 C366 126, 392 158, 420 144 L420 420 L0 420 Z"
             fill="currentColor"
             opacity="0.045"
           />
-          {/* 中景層疊稜線 */}
           <path
-            d="M40 198 C108 170, 160 112, 224 128 C278 142, 316 96, 366 108 C392 114, 408 132, 420 142 L420 240 L40 240 Z"
+            d="M0 296 C88 260, 152 198, 224 218 C286 235, 328 176, 378 190 C398 196, 412 208, 420 218 L420 420 L0 420 Z"
             fill="currentColor"
-            opacity="0.06"
+            opacity="0.04"
           />
-          {/* 細緻稜線高光與雲霧線 */}
           <path
-            d="M148 134 C205 146, 248 76, 304 82 C348 87, 378 118, 420 104"
+            d="M0 240 C60 210, 108 172, 168 188 C228 204, 268 112, 326 120 C366 126, 392 158, 420 144"
             stroke="currentColor"
             strokeWidth="1.2"
-            opacity="0.18"
+            opacity="0.16"
           />
           <path
-            d="M190 156 C246 146, 294 122, 366 108"
+            d="M120 278 C196 258, 264 218, 378 190"
             stroke="currentColor"
             strokeWidth="1"
-            strokeDasharray="3 5"
-            opacity="0.12"
+            strokeDasharray="3 6"
+            opacity="0.11"
           />
         </svg>
       )}
 
       {sportKey === 'marathon' && (
         <svg
-          viewBox="0 0 420 240"
+          viewBox="0 0 420 420"
           fill="none"
-          preserveAspectRatio="xMaxYMin slice"
-          className="absolute inset-x-0 top-0 h-56 w-full text-white"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full text-white"
         >
           <path
-            d="M80 240 C175 150, 275 84, 420 34"
+            d="M36 420 C145 268, 265 152, 420 68"
             stroke="currentColor"
             strokeWidth="2.2"
-            opacity="0.14"
+            opacity="0.13"
           />
           <path
-            d="M126 240 C210 162, 298 102, 420 62"
+            d="M90 420 C188 286, 294 180, 420 106"
             stroke="currentColor"
             strokeWidth="1.8"
-            opacity="0.10"
+            opacity="0.09"
           />
           <path
-            d="M172 240 C244 176, 322 124, 420 92"
+            d="M144 420 C230 306, 322 212, 420 148"
             stroke="currentColor"
             strokeWidth="1.4"
             strokeDasharray="8 8"
-            opacity="0.16"
+            opacity="0.14"
+          />
+        </svg>
+      )}
+
+      {sportKey === 'harco' && (
+        <svg
+          viewBox="0 0 420 420"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full text-white"
+        >
+          <path
+            d="M196 20 L292 180 L196 340"
+            stroke="currentColor"
+            strokeWidth="18"
+            opacity="0.045"
           />
           <path
-            d="M218 240 C278 190, 344 148, 420 124"
+            d="M256 20 L352 180 L256 340"
+            stroke="currentColor"
+            strokeWidth="14"
+            opacity="0.065"
+          />
+          <path
+            d="M312 20 L408 180 L312 340"
+            stroke="currentColor"
+            strokeWidth="10"
+            opacity="0.08"
+          />
+        </svg>
+      )}
+
+      {sportKey === 'swimming' && (
+        <svg
+          viewBox="0 0 420 420"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full text-white"
+        >
+          <path
+            d="M0 176 C68 152, 136 198, 208 174 C280 150, 348 194, 420 168 L420 420 L0 420 Z"
+            fill="currentColor"
+            opacity="0.04"
+          />
+          <path
+            d="M0 218 C72 194, 146 238, 218 214 C290 190, 356 230, 420 208"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            opacity="0.13"
+          />
+          <path
+            d="M0 264 C78 242, 154 282, 232 258 C304 236, 362 270, 420 250"
             stroke="currentColor"
             strokeWidth="1.2"
             opacity="0.08"
@@ -173,86 +227,39 @@ function SportBackdropArtwork({
         </svg>
       )}
 
-      {sportKey === 'harco' && (
-        <svg
-          viewBox="0 0 420 240"
-          fill="none"
-          preserveAspectRatio="xMaxYMin slice"
-          className="absolute inset-x-0 top-0 h-56 w-full text-white"
-        >
-          <path
-            d="M210 0 L282 120 L210 240"
-            stroke="currentColor"
-            strokeWidth="18"
-            opacity="0.045"
-          />
-          <path
-            d="M268 0 L340 120 L268 240"
-            stroke="currentColor"
-            strokeWidth="14"
-            opacity="0.065"
-          />
-          <path
-            d="M324 0 L396 120 L324 240"
-            stroke="currentColor"
-            strokeWidth="10"
-            opacity="0.085"
-          />
-        </svg>
-      )}
-
-      {sportKey === 'swimming' && (
-        <svg
-          viewBox="0 0 420 240"
-          fill="none"
-          preserveAspectRatio="xMaxYMin slice"
-          className="absolute inset-x-0 top-0 h-56 w-full text-white"
-        >
-          <path
-            d="M0 104 C68 82, 134 126, 206 102 C278 78, 348 122, 420 96 L420 240 L0 240 Z"
-            fill="currentColor"
-            opacity="0.045"
-          />
-          <path
-            d="M0 136 C72 114, 146 154, 218 132 C290 110, 356 148, 420 126"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            opacity="0.14"
-          />
-          <path
-            d="M0 168 C78 148, 154 184, 232 162 C304 142, 362 174, 420 156"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            opacity="0.09"
-          />
-        </svg>
-      )}
-
       {(sportKey === 'weight' || sportKey === 'other') && (
         <svg
-          viewBox="0 0 420 240"
+          viewBox="0 0 420 420"
           fill="none"
-          preserveAspectRatio="xMaxYMin slice"
-          className="absolute inset-x-0 top-0 h-56 w-full text-white"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 h-full w-full text-white"
         >
           <circle
             cx="336"
-            cy="72"
-            r="104"
+            cy="110"
+            r="116"
             stroke="currentColor"
             strokeWidth="1.4"
             opacity="0.07"
           />
           <circle
             cx="336"
-            cy="72"
-            r="64"
+            cy="110"
+            r="72"
             stroke="currentColor"
             strokeWidth="1.4"
             opacity="0.10"
           />
         </svg>
       )}
+
+      {/* 底部柔和漸層遮罩，讓插畫自然消融至深色卡片底部 */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-44"
+        style={{
+          background: `linear-gradient(to bottom, transparent 0%, ${fadeColor}CC 65%, ${fadeColor} 100%)`,
+        }}
+      />
     </div>
   );
 }
@@ -293,7 +300,7 @@ export function CountdownCard({
     }
   }
 
-  // 嚴格依「自己 / 其他朋友 / 實際同行人數」呈現誠實且有溫度的陪伴文案
+  // 嚴格依「自己 / 其他朋友 / 實際同行人數」呈現誠實陪伴文案
   const isMeGoing = goingUids.includes(currentUid);
   const otherGoingUids = goingUids.filter((uid) => uid !== currentUid);
 
@@ -336,6 +343,7 @@ export function CountdownCard({
     : null;
 
   const badgeLabel = isBaiyue ? '台灣百岳' : sport.label;
+  const rsvpLocked = isActivityRsvpLocked(activity);
 
   return (
     <section
@@ -343,16 +351,17 @@ export function CountdownCard({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       style={{ background: theme.bgStyle }}
-      className="relative flex min-h-[410px] flex-col justify-between overflow-hidden rounded-[16px] text-white sm:min-h-[440px]"
+      className="relative flex min-h-[416px] flex-col justify-between overflow-hidden rounded-[16px] text-white sm:min-h-[448px]"
     >
       <SportBackdropArtwork
         sportKey={sport.key}
         horizonGlow={theme.horizonGlow}
+        fadeColor={theme.fadeColor}
       />
 
       <div className="relative z-10 flex flex-1 flex-col justify-between p-5 sm:p-7">
-        {/* 1. 頂部：單一分類標籤 ＋ 暫定標記 */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* 1. 頂部：單一運動分類標籤（不重複品牌標語） */}
+        <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
               <SportIcon
@@ -370,51 +379,54 @@ export function CountdownCard({
             )}
           </div>
 
-          <span className="text-[11px] font-medium tracking-wider text-neutral-300/80">
-            下一站，一起出發
-          </span>
-        </div>
+          {/* 活動名稱、出發日期與地點 */}
+          <button
+            type="button"
+            onClick={() => onOpenDetail(activity)}
+            aria-label={`查看 ${activity.title} 詳細資料`}
+            className="group mt-4 block w-full text-left"
+          >
+            <h2 className="break-words text-[26px] font-bold leading-tight tracking-tight text-white transition group-hover:text-neutral-200 sm:text-[32px]">
+              {activity.title}
+            </h2>
 
-        {/* 2. 視覺主層級：活動名稱 → 出發日期與地點 → 齊整基準線倒數 */}
-        <button
-          type="button"
-          onClick={() => onOpenDetail(activity)}
-          aria-label={`查看 ${activity.title} 詳細資料`}
-          className="group mt-4 block w-full text-left"
-        >
-          <h2 className="break-words text-[26px] font-bold leading-tight tracking-tight text-white transition group-hover:text-neutral-200 sm:text-[32px]">
-            {activity.title}
-          </h2>
-
-          <div className="tabular-nums mt-2 space-y-1 text-xs font-medium text-neutral-300 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1 sm:space-y-0 sm:text-sm">
-            <span className="flex items-start gap-1.5">
-              <Calendar
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-brand)]"
-                strokeWidth={2}
-              />
-              <span className="break-words">
-                {formatActivityDateRange(
-                  activity.eventDate,
-                  activity.endDate,
-                  true
-                )}
-              </span>
-            </span>
-            {activity.location && (
+            <div className="tabular-nums mt-2 space-y-1 text-xs font-medium text-neutral-300 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1 sm:space-y-0 sm:text-sm">
               <span className="flex items-start gap-1.5">
-                <MapPin
+                <Calendar
                   className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-brand)]"
                   strokeWidth={2}
                 />
-                <span className="break-words">{activity.location}</span>
+                <span className="break-words">
+                  {formatActivityDateRange(
+                    activity.eventDate,
+                    activity.endDate,
+                    true
+                  )}
+                </span>
               </span>
-            )}
-          </div>
+              {activity.location && (
+                <span className="flex items-start gap-1.5">
+                  <MapPin
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-brand)]"
+                    strokeWidth={2}
+                  />
+                  <span className="break-words">{activity.location}</span>
+                </span>
+              )}
+            </div>
+          </button>
+        </div>
 
-          {/* 統一基準線與等寬比例的大型即時倒數（主視覺焦點） */}
-          <div className="mt-7 flex items-baseline gap-4 border-y border-white/10 py-5 sm:gap-7 sm:py-6">
+        {/* 2. 水平置中大型即時倒數（無多餘水平分隔線，統一基準線與間距） */}
+        <button
+          type="button"
+          onClick={() => onOpenDetail(activity)}
+          aria-label={`距離 ${activity.title} 還有 ${countdown.days} 天 ${countdown.hours} 小時 ${countdown.minutes} 分鐘`}
+          className="my-6 flex flex-col items-center justify-center py-2 text-center"
+        >
+          <div className="flex items-baseline justify-center gap-5 sm:gap-8">
             <div className="flex items-baseline gap-1.5">
-              <span className="font-display text-[68px] font-extrabold leading-[0.86] tracking-tight text-[var(--color-brand)] sm:text-[84px]">
+              <span className="font-display text-[72px] font-extrabold leading-[0.84] tracking-tight text-[var(--color-brand)] sm:text-[88px]">
                 {countdown.days}
               </span>
               <span className="text-sm font-semibold text-neutral-300 sm:text-base">
@@ -422,49 +434,41 @@ export function CountdownCard({
               </span>
             </div>
 
-            <span
-              aria-hidden="true"
-              className="h-9 w-px self-center bg-white/12"
-            />
-
-            <div className="flex items-baseline gap-4 sm:gap-6">
-              <div className="flex items-baseline gap-1">
-                <span className="font-display text-[46px] font-bold leading-[0.86] tracking-tight text-white sm:text-[56px]">
-                  {String(countdown.hours).padStart(2, '0')}
-                </span>
-                <span className="text-xs font-semibold text-neutral-400 sm:text-sm">
-                  時
-                </span>
-              </div>
-
-              <div className="flex items-baseline gap-1">
-                <span className="font-display text-[46px] font-bold leading-[0.86] tracking-tight text-white sm:text-[56px]">
-                  {String(countdown.minutes).padStart(2, '0')}
-                </span>
-                <span className="text-xs font-semibold text-neutral-400 sm:text-sm">
-                  分
-                </span>
-              </div>
-            </div>
-          </div>
-        </button>
-
-        {/* 報名截止提醒（若有） */}
-        {activity.registrationDeadline &&
-          deadlineInfo &&
-          !deadlineInfo.isExpired && (
-            <div className="tabular-nums mt-3 inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2.5 py-1 text-xs font-medium text-amber-300">
-              <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-              <span>
-                報名截止 {formatDateOnly(activity.registrationDeadline)}（
-                {deadlineInfo.label}）
+            <div className="flex items-baseline gap-1">
+              <span className="font-display text-[48px] font-bold leading-[0.84] tracking-tight text-white sm:text-[58px]">
+                {String(countdown.hours).padStart(2, '0')}
+              </span>
+              <span className="text-sm font-semibold text-neutral-400 sm:text-base">
+                時
               </span>
             </div>
-          )}
 
-        {/* 3. 陪伴感與精簡互動列：真實朋友頭像文案 ＋ 討論 ＋ 精簡狀態按鈕 */}
-        <div className="mt-4 flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex items-baseline gap-1">
+              <span className="font-display text-[48px] font-bold leading-[0.84] tracking-tight text-white sm:text-[58px]">
+                {String(countdown.minutes).padStart(2, '0')}
+              </span>
+              <span className="text-sm font-semibold text-neutral-400 sm:text-base">
+                分
+              </span>
+            </div>
+          </div>
+
+          {activity.registrationDeadline &&
+            deadlineInfo &&
+            !deadlineInfo.isExpired && (
+              <div className="tabular-nums mt-4 inline-flex items-center gap-1.5 rounded-[6px] bg-white/10 px-2.5 py-1 text-xs font-medium text-amber-300">
+                <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                <span>
+                  報名截止 {formatDateOnly(activity.registrationDeadline)}（
+                  {deadlineInfo.label}）
+                </span>
+              </div>
+            )}
+        </button>
+
+        {/* 3. 底部：朋友參與陪伴資訊 ＋ 均衡並排之操作列（一起討論 ＋ 精簡參與狀態） */}
+        <div className="space-y-3.5">
+          <div className="flex items-center gap-2.5">
             {goingUids.length > 0 && (
               <div className="flex shrink-0 -space-x-2">
                 {goingUids.slice(0, 5).map((uid) => (
@@ -472,11 +476,11 @@ export function CountdownCard({
                     key={uid}
                     user={usersById[uid]}
                     size="sm"
-                    className="ring-2 ring-[#151615]"
+                    className="ring-2 ring-[#141514]"
                   />
                 ))}
                 {goingUids.length > 5 && (
-                  <span className="tabular-nums inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[11px] font-bold text-white ring-2 ring-[#151615]">
+                  <span className="tabular-nums inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[11px] font-bold text-white ring-2 ring-[#141514]">
                     +{goingUids.length - 5}
                   </span>
                 )}
@@ -487,24 +491,27 @@ export function CountdownCard({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-2">
+          <div
+            className={`grid gap-2.5 ${rsvpLocked ? 'grid-cols-1' : 'grid-cols-2'}`}
+          >
             <button
               type="button"
               onClick={() => onOpenDiscussion(activity)}
-              aria-label={`進入 ${activity.title} 討論串`}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-white/15 bg-white/10 px-3.5 text-xs font-semibold text-white transition hover:bg-white/20"
+              aria-label={`與夥伴一起討論 ${activity.title}`}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[10px] border border-white/15 bg-white/10 px-3.5 text-sm font-semibold text-white transition hover:bg-white/20"
             >
               <MessageSquare className="h-4 w-4 shrink-0" strokeWidth={2} />
-              <span>討論</span>
+              <span>一起討論</span>
             </button>
 
-            {!isActivityRsvpLocked(activity) && (
+            {!rsvpLocked && (
               <ParticipationStatus
                 currentStatus={myStatus}
                 disabled={rsvpBusy}
                 counts={rsvpCounts}
                 mode="compact"
                 surface="dark"
+                fullWidth
                 onSelect={(status) => onSelectRsvp(activity.id, status)}
               />
             )}
