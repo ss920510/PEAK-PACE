@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -593,6 +594,7 @@ export function CalendarView({
                 {week.multiDaySegments.length > 0 && (
                   <div className="mt-1 space-y-1">
                     {week.multiDaySegments.map((seg) => {
+                      const isDone = seg.activity.completed;
                       const radiusClass = `${
                         seg.isStartSegment
                           ? 'rounded-l-[4px] ml-0.5 sm:ml-1'
@@ -607,7 +609,7 @@ export function CalendarView({
                         <div key={seg.key} className="grid grid-cols-7">
                           <button
                             type="button"
-                            title={`${seg.activity.title}（${formatActivityDateRange(
+                            title={`${isDone ? '【已完賽】' : ''}${seg.activity.title}（${formatActivityDateRange(
                               seg.activity.eventDate,
                               seg.activity.endDate
                             )}）`}
@@ -617,12 +619,21 @@ export function CalendarView({
                             }}
                             style={{
                               gridColumn: `${seg.startCol + 1} / span ${seg.spanCols}`,
-                              backgroundColor: seg.bgColor,
-                              color: seg.textColor,
+                              backgroundColor: isDone ? '#F4F4F5' : seg.bgColor,
+                              color: isDone ? '#52525B' : seg.textColor,
                             }}
-                            className={`pointer-events-auto block min-w-0 whitespace-normal break-words px-1 py-[3px] text-left text-[11px] font-semibold leading-[1.25] transition hover:opacity-90 [overflow-wrap:anywhere] sm:px-1.5 sm:text-[12px] ${radiusClass}`}
+                            className={`pointer-events-auto block min-w-0 whitespace-normal break-words px-1 py-[3px] text-left text-[11px] font-semibold leading-[1.25] transition hover:opacity-90 [overflow-wrap:anywhere] sm:px-1.5 sm:text-[12px] ${
+                              isDone ? 'border border-[#D4D4D8]' : ''
+                            } ${radiusClass}`}
                           >
-                            {seg.shortTitle}
+                            {isDone && (
+                              <Check
+                                aria-hidden="true"
+                                className="mr-0.5 inline-block h-3 w-3 shrink-0 align-middle text-[#047857]"
+                                strokeWidth={2.6}
+                              />
+                            )}
+                            <span className="align-middle">{seg.shortTitle}</span>
                           </button>
                         </div>
                       );
@@ -646,41 +657,56 @@ export function CalendarView({
                         key={`evcol-${cell.key}`}
                         className="min-w-0 space-y-1 px-0.5 sm:px-1"
                       >
-                        {visibleSingle.map((chip) => (
-                          <button
-                            key={chip.key}
-                            type="button"
-                            title={
-                              chip.kind === 'deadline'
-                                ? `報名／抽籤截止：${chip.activity.title}`
-                                : chip.activity.title
-                            }
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setModalActivityId(chip.activity.id);
-                            }}
-                            style={{
-                              backgroundColor: chip.bgColor,
-                              color: chip.textColor,
-                            }}
-                            className="pointer-events-auto block w-full whitespace-normal break-words rounded-[4px] px-1 py-[3px] text-left text-[11px] font-semibold leading-[1.25] transition hover:opacity-85 [overflow-wrap:anywhere] sm:px-1.5 sm:text-[12px]"
-                          >
-                            {chip.kind === 'deadline' && (
-                              <>
-                                <span
+                        {visibleSingle.map((chip) => {
+                          const isDone =
+                            chip.kind === 'event' && chip.activity.completed;
+                          return (
+                            <button
+                              key={chip.key}
+                              type="button"
+                              title={
+                                chip.kind === 'deadline'
+                                  ? `報名／抽籤截止：${chip.activity.title}`
+                                  : `${isDone ? '【已完賽】' : ''}${chip.activity.title}`
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalActivityId(chip.activity.id);
+                              }}
+                              style={{
+                                backgroundColor: isDone
+                                  ? '#F4F4F5'
+                                  : chip.bgColor,
+                                color: isDone ? '#52525B' : chip.textColor,
+                              }}
+                              className={`pointer-events-auto block w-full whitespace-normal break-words rounded-[4px] px-1 py-[3px] text-left text-[11px] font-semibold leading-[1.25] transition hover:opacity-85 [overflow-wrap:anywhere] sm:px-1.5 sm:text-[12px] ${
+                                isDone ? 'border border-[#D4D4D8]' : ''
+                              }`}
+                            >
+                              {chip.kind === 'deadline' && (
+                                <>
+                                  <span
+                                    aria-hidden="true"
+                                    className="mr-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[#DC2626] align-middle sm:hidden"
+                                  />
+                                  <span className="mr-0.5 hidden h-3.5 w-3.5 items-center justify-center rounded-full bg-[#DC2626] align-middle text-[9px] font-bold leading-none text-white sm:inline-flex">
+                                    截
+                                  </span>
+                                </>
+                              )}
+                              {isDone && (
+                                <Check
                                   aria-hidden="true"
-                                  className="mr-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[#DC2626] align-middle sm:hidden"
+                                  className="mr-0.5 inline-block h-3 w-3 shrink-0 align-middle text-[#047857]"
+                                  strokeWidth={2.6}
                                 />
-                                <span className="mr-0.5 hidden h-3.5 w-3.5 items-center justify-center rounded-full bg-[#DC2626] align-middle text-[9px] font-bold leading-none text-white sm:inline-flex">
-                                  截
-                                </span>
-                              </>
-                            )}
-                            <span className="align-middle">
-                              {chip.shortTitle}
-                            </span>
-                          </button>
-                        ))}
+                              )}
+                              <span className="align-middle">
+                                {chip.shortTitle}
+                              </span>
+                            </button>
+                          );
+                        })}
 
                         {overflowCount > 0 && (
                           <button
@@ -732,6 +758,12 @@ export function CalendarView({
                 截
               </span>
               報名／抽籤截止
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-[3px] border border-[#D4D4D8] bg-[#F4F4F5] text-[#047857]">
+                <Check className="h-2.5 w-2.5" strokeWidth={2.8} />
+              </span>
+              已完賽
             </span>
           </div>
           <span className="hidden text-[11px] text-[var(--text-secondary)] sm:inline">

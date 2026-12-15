@@ -489,7 +489,7 @@ export function App() {
         >
           {/* 分頁 1：滿版倒數首頁 */}
           {desktopMainTab === 'countdown' && (
-            <div className="h-full min-h-0 flex-1 overflow-hidden pb-[calc(54px+env(safe-area-inset-bottom,0px))] lg:pb-0">
+            <div className="h-full min-h-0 flex-1 overflow-hidden pb-[calc(52px+min(env(safe-area-inset-bottom,0px),8px))] lg:pb-0">
               {activitiesLoading ? (
                 <div className="flex h-full items-center justify-center p-4 lg:px-8 lg:py-6">
                   <div className="h-64 w-full max-w-[920px] animate-pulse rounded-[8px] border border-[var(--border-subtle)] bg-white" />
@@ -612,7 +612,7 @@ export function App() {
 
         {/* 手機版與平板分頁 3：聊天室（列表包含群組大廳與所有活動個別討論串，點選進入對話） */}
         {activeTab === 'chat' && (
-          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(54px+env(safe-area-inset-bottom,0px))] lg:hidden">
+          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(52px+min(env(safe-area-inset-bottom,0px),8px))] lg:hidden">
             {mobileChatView === 'list' ? (
               <ChatChannelList
                 activities={chatThreadActivities}

@@ -27,7 +27,7 @@ export function MobileTabBar({ activeTab, onChange }: MobileTabBarProps) {
   return (
     <nav
       aria-label="底部主分頁"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] pb-[min(env(safe-area-inset-bottom,0px),8px)] lg:hidden"
     >
       <div className="grid grid-cols-4">
         {items.map(({ key, label, icon: Icon }) => {
@@ -37,7 +37,7 @@ export function MobileTabBar({ activeTab, onChange }: MobileTabBarProps) {
               key={key}
               type="button"
               onClick={() => onChange(key)}
-              className={`relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold transition ${
+              className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition ${
                 active
                   ? 'text-[var(--accent-track)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
