@@ -148,3 +148,12 @@ export function getActivityLifecycleStatus(
 export function isBaiyueActivity(activity: Activity): boolean {
   return activity.category === 'hiking' && activity.peakInfo?.group === 'baiyue';
 }
+
+/**
+ * 已完成或已取消的活動禁止變更參與意願（保留歷史 RSVP 與完賽紀錄）
+ */
+export function isActivityRsvpLocked(
+  activity: Pick<Activity, 'completed' | 'status'>
+): boolean {
+  return Boolean(activity.completed) || activity.status === 'cancelled';
+}

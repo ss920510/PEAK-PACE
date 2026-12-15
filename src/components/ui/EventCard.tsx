@@ -15,6 +15,7 @@ import {
 import {
   getActivityLifecycleStatus,
   getSportVisualMeta,
+  isActivityRsvpLocked,
   isBaiyueActivity,
 } from '../../lib/sportMeta';
 import { EventCategoryLabel } from './EventCategoryLabel';
@@ -217,7 +218,7 @@ export function EventCard({
                 </button>
               )}
 
-              {!activity.completed && activity.status !== 'cancelled' && (
+              {!isActivityRsvpLocked(activity) && (
                 <ParticipationStatus
                   currentStatus={myStatus}
                   disabled={rsvpBusy}

@@ -24,7 +24,9 @@ import { UserAvatar } from '../profile/UserAvatar';
 interface ChatPanelProps {
   channelId: string;
   title: string;
-  subtitle?: string;
+  statusBadge?: string;
+  isCompletedActivity?: boolean;
+  useSafeTop?: boolean;
   useSafeBottom?: boolean;
   onBack?: () => void;
   onDeleteThread?: () => void;
@@ -33,7 +35,9 @@ interface ChatPanelProps {
 export function ChatPanel({
   channelId,
   title,
-  subtitle,
+  statusBadge,
+  isCompletedActivity = false,
+  useSafeTop = false,
   useSafeBottom = false,
   onBack,
   onDeleteThread,
@@ -119,8 +123,12 @@ export function ChatPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bg-page)]">
-      {/* 頻道標頭（支援行內改名 ＋ 右側「編輯成員」按鈕） */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] px-3.5 py-2.5">
+      {/* 頻道標頭（僅保留返回、群組頭貼、聊天室名稱、低權重完成狀態與成員入口） */}
+      <div
+        className={`flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-bg-card)] px-3.5 py-2.5 ${
+          useSafeTop ? 'safe-pt' : ''
+        }`}
+      >
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {onBack && (
             <button
@@ -194,26 +202,25 @@ export function ChatPanel({
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-1">
-                <h2 className="tabular-nums truncate text-sm font-bold text-[var(--text-primary)]">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h2 className="tabular-nums truncate text-sm font-bold text-[var(--color-text-primary)]">
                   {isLobby ? `${displayTitle} (${memberCount})` : displayTitle}
                 </h2>
+                {!isLobby && statusBadge && (
+                  <span className="shrink-0 rounded-[5px] bg-[var(--status-success-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--status-success)]">
+                    {statusBadge}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={handleStartEditTitle}
                   aria-label="更改聊天室名稱"
                   title="更改聊天室名稱"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] text-[var(--text-secondary)] transition hover:bg-[var(--bg-page)] hover:text-[var(--text-primary)]"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-bg-page)] hover:text-[var(--color-text-primary)]"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
               </div>
-            )}
-
-            {!isLobby && subtitle && !editingTitle && (
-              <p className="tabular-nums truncate text-xs text-[var(--text-secondary)]">
-                {subtitle}
-              </p>
             )}
           </div>
         </div>
@@ -293,15 +300,21 @@ export function ChatPanel({
         )}
 
         {!loading && !error && messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center text-[var(--text-secondary)]">
+          <div className="flex flex-col items-center justify-center py-12 text-center text-[var(--color-text-secondary)]">
             <MessageSquare className="h-8 w-8 stroke-[1.5]" />
-            <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
-              {isLobby ? '聊天室尚無訊息' : '此項目尚無討論'}
-            </p>
-            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            <p className="mt-2 text-sm font-semibold text-[var(--color-text-primary)]">
               {isLobby
-                ? '確認賽事抽籤、配速或住宿可直接在此同步。'
-                : '討論抽籤時間、裝備清單、交通或住宿分配。'}
+                ? '聊天室尚無訊息'
+                : isCompletedActivity
+                  ? '一起回顧這段旅程'
+                  : '尚未有討論訊息'}
+            </p>
+            <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+              {isLobby
+                ? '確認賽事行程、配速或裝備可直接在此同步。'
+                : isCompletedActivity
+                  ? '分享活動照片、心得與難忘的回憶。'
+                  : '一起討論行程、裝備與出發準備。'}
             </p>
           </div>
         )}

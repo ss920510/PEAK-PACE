@@ -32,7 +32,11 @@ import {
   formatDateOnly,
   isPastActivity,
 } from '../../lib/dateUtils';
-import { getSportVisualMeta, isBaiyueActivity } from '../../lib/sportMeta';
+import {
+  getSportVisualMeta,
+  isActivityRsvpLocked,
+  isBaiyueActivity,
+} from '../../lib/sportMeta';
 import type { CategoryFilterValue } from '../activities/CategoryFilter';
 import { BaiyueChecklistModal } from './BaiyueChecklistModal';
 import { WorldMajorsModal } from './WorldMajorsModal';
@@ -609,12 +613,14 @@ export function MyChallengesView({
                             <MessageSquare className="h-4 w-4" strokeWidth={1.9} />
                           </button>
 
-                          <ParticipationStatus
-                            currentStatus={myStatus}
-                            disabled={busyRsvpId === act.id}
-                            mode="compact"
-                            onSelect={(status) => onSelectRsvp(act.id, status)}
-                          />
+                          {!isActivityRsvpLocked(act) && (
+                            <ParticipationStatus
+                              currentStatus={myStatus}
+                              disabled={busyRsvpId === act.id}
+                              mode="compact"
+                              onSelect={(status) => onSelectRsvp(act.id, status)}
+                            />
+                          )}
                         </div>
                       </div>
                     </article>

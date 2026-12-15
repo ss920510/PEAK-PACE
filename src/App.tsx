@@ -12,11 +12,7 @@ import {
   type ActivityFormInput,
   type RsvpStatus,
 } from './types/models';
-import {
-  formatShortActivityDateTime,
-  isPastActivity,
-  toDateInputValue,
-} from './lib/dateUtils';
+import { isPastActivity, toDateInputValue } from './lib/dateUtils';
 import { isSwimmingActivity } from './lib/sportMeta';
 import { findBaiyueIdByPeakInfo } from './data/taiwanPeaks';
 import { clearDemoChannelMessages } from './lib/demoStore';
@@ -429,10 +425,16 @@ export function App() {
       ? selectedDesktopActivity.title
       : '群組聊天大廳';
 
-  const activeRightSubtitle =
-    activeChannelType === 'activity' && selectedDesktopActivity
-      ? `${formatShortActivityDateTime(selectedDesktopActivity.eventDate)}・${selectedDesktopActivity.location}`
+  const activeRightStatusBadge =
+    activeChannelType === 'activity' && selectedDesktopActivity?.completed
+      ? selectedDesktopActivity.category === 'hiking'
+        ? '已完登'
+        : '已完賽'
       : undefined;
+
+  const activeRightIsCompleted = Boolean(
+    activeChannelType === 'activity' && selectedDesktopActivity?.completed
+  );
 
   const desktopMainTab: 'countdown' | 'activities' | 'mine' =
     activeTab === 'chat' ? 'countdown' : activeTab;
@@ -640,7 +642,8 @@ export function App() {
               <ChatPanel
                 channelId={activeRightChannelId}
                 title={activeRightTitle}
-                subtitle={activeRightSubtitle}
+                statusBadge={activeRightStatusBadge}
+                isCompletedActivity={activeRightIsCompleted}
                 onBack={() => setMobileChatView('list')}
                 onDeleteThread={
                   activeChannelType === 'activity' && selectedDesktopActivity
@@ -703,7 +706,8 @@ export function App() {
               <ChatPanel
                 channelId={activeRightChannelId}
                 title={activeRightTitle}
-                subtitle={activeRightSubtitle}
+                statusBadge={activeRightStatusBadge}
+                isCompletedActivity={activeRightIsCompleted}
                 onDeleteThread={
                   activeChannelType === 'activity' && selectedDesktopActivity
                     ? () => handleRequestDeleteThread(selectedDesktopActivity)
@@ -753,12 +757,8 @@ export function App() {
       {/* 手機版單一活動討論串 */}
       <ActivityDetailSheet
         activity={mobileThreadActivity}
-        currentUid={profile.uid}
-        rsvpBusy={
-          mobileThreadActivity ? busyRsvpId === mobileThreadActivity.id : false
-        }
-        onSelectRsvp={handleRsvp}
         onClose={() => setMobileThreadActivityId(null)}
+        onDeleteThread={handleRequestDeleteThread}
       />
 
       {/* 篩選條件視窗 */}

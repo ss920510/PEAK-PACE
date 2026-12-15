@@ -8,6 +8,7 @@ import {
 import {
   getActivityLifecycleStatus,
   getSportVisualMeta,
+  isActivityRsvpLocked,
   isBaiyueActivity,
   type SportVisualMeta,
 } from '../../lib/sportMeta';
@@ -497,14 +498,16 @@ export function CountdownCard({
               <span>討論</span>
             </button>
 
-            <ParticipationStatus
-              currentStatus={myStatus}
-              disabled={rsvpBusy}
-              counts={rsvpCounts}
-              mode="compact"
-              surface="dark"
-              onSelect={(status) => onSelectRsvp(activity.id, status)}
-            />
+            {!isActivityRsvpLocked(activity) && (
+              <ParticipationStatus
+                currentStatus={myStatus}
+                disabled={rsvpBusy}
+                counts={rsvpCounts}
+                mode="compact"
+                surface="dark"
+                onSelect={(status) => onSelectRsvp(activity.id, status)}
+              />
+            )}
           </div>
         </div>
       </div>

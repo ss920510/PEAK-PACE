@@ -23,6 +23,7 @@ import {
   formatDateOnly,
   getDeadlineCountdown,
 } from '../../lib/dateUtils';
+import { isActivityRsvpLocked } from '../../lib/sportMeta';
 import { EventCategoryLabel } from '../ui/EventCategoryLabel';
 import { ParticipationStatus } from '../ui/ParticipationStatus';
 import { ParticipantAvatarGroup } from '../ui/ParticipantAvatarGroup';
@@ -269,19 +270,21 @@ export function ActivityDetailModal({
             </div>
           )}
 
-          {/* 三態參與意願切換 */}
-          <div>
-            <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">
-              我的群組參與意願
-            </p>
-            <ParticipationStatus
-              currentStatus={myStatus}
-              disabled={rsvpBusy}
-              counts={rsvpCounts}
-              mode="expanded"
-              onSelect={(status) => onSelectRsvp(activity.id, status)}
-            />
-          </div>
+          {/* 三態參與意願切換（已完成或已取消活動鎖定隱藏，保留下方歷史名單） */}
+          {!isActivityRsvpLocked(activity) && (
+            <div>
+              <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">
+                我的群組參與意願
+              </p>
+              <ParticipationStatus
+                currentStatus={myStatus}
+                disabled={rsvpBusy}
+                counts={rsvpCounts}
+                mode="expanded"
+                onSelect={(status) => onSelectRsvp(activity.id, status)}
+              />
+            </div>
+          )}
 
           {/* 成員名單（預設展開） */}
           <div>

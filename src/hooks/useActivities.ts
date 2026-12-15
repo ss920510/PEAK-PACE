@@ -27,6 +27,7 @@ import {
   updateDemoActivity,
 } from '../lib/demoStore';
 import { mapFirebaseErrorToZhTW } from '../lib/errorMessages';
+import { isActivityRsvpLocked } from '../lib/sportMeta';
 import { useAuth } from '../contexts/AuthContext';
 import type {
   Activity,
@@ -372,6 +373,11 @@ export function useActivities() {
     async (activityId: string, status: RsvpStatus) => {
       if (!profile) throw new Error('尚未登入，無法更新狀態。');
 
+      const target = activities.find((a) => a.id === activityId);
+      if (target && isActivityRsvpLocked(target)) {
+        throw new Error('此活動已完成或已取消，無法變更參與意願。');
+      }
+
       if (isDemoMode) {
         toggleDemoRsvp(activityId, status);
         return;
@@ -390,7 +396,7 @@ export function useActivities() {
         throw new Error(mapFirebaseErrorToZhTW(err));
       }
     },
-    [profile, isDemoMode]
+    [profile, isDemoMode, activities]
   );
 
   const setCompletion = useCallback(

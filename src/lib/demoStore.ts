@@ -330,6 +330,7 @@ export function deleteDemoActivity(activityId: string) {
 export function toggleDemoRsvp(activityId: string, status: RsvpStatus) {
   demoActivities = demoActivities.map((a) => {
     if (a.id !== activityId) return a;
+    if (a.completed || a.status === 'cancelled') return a;
     return {
       ...a,
       rsvps: {
