@@ -472,18 +472,18 @@ export function App() {
 
       {/* 主內容工作區 */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* 左側／主內容區 */}
+        {/* 左側／主內容區（獨立捲動容器） */}
         <main
-          className={`flex min-h-0 flex-1 flex-col ${
+          className={`min-h-0 flex-1 flex-col overflow-hidden ${
             activeTab === 'chat' ? 'hidden lg:flex' : 'flex'
           }`}
         >
           {/* 分頁 1：滿版倒數首頁 */}
           {desktopMainTab === 'countdown' && (
-            <div className="h-full min-h-0 flex-1 overflow-hidden pb-[54px] lg:pb-0">
+            <div className="h-full min-h-0 flex-1 overflow-hidden pb-[calc(70px+env(safe-area-inset-bottom,0px))] lg:pb-0">
               {activitiesLoading ? (
-                <div className="flex h-full items-center justify-center p-4">
-                  <div className="h-64 w-full max-w-2xl animate-pulse rounded-[8px] border border-[var(--border-subtle)] bg-white" />
+                <div className="flex h-full items-center justify-center p-4 lg:px-8 lg:py-6">
+                  <div className="h-64 w-full max-w-[920px] animate-pulse rounded-[8px] border border-[var(--border-subtle)] bg-white" />
                 </div>
               ) : (
                 <CountdownHeroView
@@ -506,8 +506,8 @@ export function App() {
 
           {/* 分頁 2：活動（純日曆檢視 ＋ 精簡戰績列 ＋ 篩選按鈕） */}
           {desktopMainTab === 'activities' && (
-            <div className="thin-scrollbar flex-1 overflow-y-auto px-3 pb-20 pt-3 lg:px-6 lg:pb-8 lg:pt-5">
-              <div className="mx-auto max-w-4xl space-y-3">
+            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-24 pt-3 md:px-6 lg:px-8 lg:py-6">
+              <div className="mx-auto max-w-[920px] space-y-3">
                 {/* 精簡頂部列：活動日曆標題 ＋ 篩選按鈕 */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -583,7 +583,7 @@ export function App() {
 
           {/* 分頁 4（桌機第 3）：我的 */}
           {desktopMainTab === 'mine' && (
-            <div className="thin-scrollbar flex-1 overflow-y-auto px-3.5 pb-20 pt-3.5 lg:px-6 lg:pb-8 lg:pt-5">
+            <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-3.5 pb-24 pt-3.5 md:px-6 lg:px-8 lg:py-6">
               <MyChallengesView
                 profile={profile}
                 usersById={usersById}
@@ -601,9 +601,9 @@ export function App() {
           )}
         </main>
 
-        {/* 手機版分頁 3：聊天室（列表包含群組大廳與所有活動個別討論串，點選進入對話） */}
+        {/* 手機版與平板分頁 3：聊天室（列表包含群組大廳與所有活動個別討論串，點選進入對話） */}
         {activeTab === 'chat' && (
-          <section className="flex min-h-0 flex-1 flex-col pb-[calc(58px+env(safe-area-inset-bottom,0px))] lg:hidden">
+          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(70px+env(safe-area-inset-bottom,0px))] lg:hidden">
             {mobileChatView === 'list' ? (
               <ChatChannelList
                 activities={chatThreadActivities}
@@ -631,8 +631,8 @@ export function App() {
           </section>
         )}
 
-        {/* 桌機版：右側常駐聊天面板（支援「頻道列表」與「目前對話」切換，列出大廳與全部活動討論串） */}
-        <aside className="hidden w-[380px] shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-card)] lg:flex xl:w-[400px]">
+        {/* 桌機版：右側常駐聊天面板（clamp(320px, 28vw, 400px)，獨立捲動） */}
+        <aside className="hidden min-h-0 w-[clamp(320px,28vw,400px)] shrink-0 flex-col overflow-hidden border-l border-[var(--border-subtle)] bg-[var(--bg-card)] lg:flex">
           <div className="grid shrink-0 grid-cols-2 gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] p-2">
             <button
               type="button"

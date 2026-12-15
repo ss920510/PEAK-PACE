@@ -186,8 +186,8 @@ export function CountdownHeroView({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col justify-between px-3.5 py-3 lg:px-6 lg:py-5">
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-2xl flex-col justify-between gap-2.5">
+    <div className="flex h-full min-h-0 flex-col justify-between px-3.5 py-3 md:px-6 lg:px-8 lg:py-6">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-[920px] flex-col justify-between gap-2.5">
         {/* 主滿版倒數卡片（類 IG 限時動態：頂部進度條 ＋ 左右整側滿版點擊區） */}
         <section
           aria-label="下一場挑戰即時倒數"

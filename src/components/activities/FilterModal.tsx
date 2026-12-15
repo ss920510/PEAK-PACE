@@ -87,7 +87,7 @@ export function FilterModal({
         aria-modal="true"
         aria-labelledby="filter-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full flex-col rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-md sm:rounded-[8px]"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-md sm:rounded-[8px]"
       >
         {/* 標頭 */}
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">

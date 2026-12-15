@@ -117,7 +117,7 @@ export function BaiyueChecklistModal({
         aria-modal="true"
         aria-labelledby="baiyue-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[90dvh] w-full flex-col rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:h-[84dvh] sm:max-w-2xl sm:rounded-[8px]"
+        className="flex h-[85dvh] max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:h-[84dvh] sm:max-w-2xl sm:rounded-[8px]"
       >
         {/* 頂部標題與總進度條 */}
         <div className="shrink-0 border-b border-[var(--border-subtle)] px-4 py-3.5">
@@ -247,7 +247,7 @@ export function BaiyueChecklistModal({
         </div>
 
         {/* 百岳 100 座捲動清單 */}
-        <div className="thin-scrollbar flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto px-4 safe-pb">
+        <div className="thin-scrollbar min-h-0 flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto px-4 safe-pb">
           {filteredPeaks.length === 0 ? (
             <div className="py-12 text-center text-xs text-[var(--text-secondary)]">
               找不到符合條件的百岳項目。

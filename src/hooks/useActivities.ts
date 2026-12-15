@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Timestamp,
   addDoc,
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { getDefaultActivitySeeds } from '../data/defaultActivities';
 import {
   createDemoActivity,
   deleteDemoActivity,
@@ -118,6 +121,7 @@ export function useActivities() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const seedAttemptedRef = useRef(false);
 
   useEffect(() => {
     if (phase !== 'ready') {
@@ -184,6 +188,71 @@ export function useActivities() {
         setActivities(list);
         setLoading(false);
         setError(null);
+
+        // 首次啟用全新 Firestore 資料庫時，自動同步建立預設 6 筆活動（全群僅初始化一次）
+        const creatorUid = profile?.uid;
+        if (
+          snapshot.empty &&
+          creatorUid &&
+          !seedAttemptedRef.current &&
+          db
+        ) {
+          seedAttemptedRef.current = true;
+          const firestore = db;
+          void (async () => {
+            try {
+              const seedFlagRef = doc(firestore, 'channels', '__seed_v1');
+              const seedFlagSnap = await getDoc(seedFlagRef);
+              if (seedFlagSnap.exists()) return;
+
+              const seeds = getDefaultActivitySeeds();
+              for (const item of seeds) {
+                const rsvps = item.defaultCreatorRsvp
+                  ? {
+                      [creatorUid]: {
+                        status: item.defaultCreatorRsvp,
+                        updatedAt: serverTimestamp(),
+                      },
+                    }
+                  : {};
+                await setDoc(doc(firestore, 'activities', item.id), {
+                  title: item.title,
+                  category: item.category,
+                  customSportName: item.customSportName,
+                  peakInfo: item.peakInfo,
+                  eventDate: Timestamp.fromDate(item.eventDate),
+                  endDate: item.endDate
+                    ? Timestamp.fromDate(item.endDate)
+                    : null,
+                  registrationDeadline: item.registrationDeadline
+                    ? Timestamp.fromDate(item.registrationDeadline)
+                    : null,
+                  location: item.location,
+                  locationUrl: item.locationUrl,
+                  description: item.description,
+                  createdBy: creatorUid,
+                  status: 'open',
+                  completed: item.completed,
+                  completionNote: item.completionNote,
+                  completedAt: item.completedAt
+                    ? Timestamp.fromDate(item.completedAt)
+                    : null,
+                  rsvps,
+                  completionInvites: {},
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+              }
+
+              await setDoc(seedFlagRef, {
+                name: 'seed-v1',
+                updatedAt: serverTimestamp(),
+              });
+            } catch {
+              // 忽略初始化失敗，避免影響正常使用
+            }
+          })();
+        }
       },
       (err) => {
         setError(mapFirebaseErrorToZhTW(err));
@@ -192,7 +261,7 @@ export function useActivities() {
     );
 
     return () => unsubscribe();
-  }, [phase, isDemoMode]);
+  }, [phase, isDemoMode, profile?.uid]);
 
   const createActivity = useCallback(
     async (input: ActivityFormInput): Promise<string> => {

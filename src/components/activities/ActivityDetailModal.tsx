@@ -103,7 +103,7 @@ export function ActivityDetailModal({
         aria-modal="true"
         aria-labelledby="activity-detail-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full flex-col rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-lg sm:rounded-[8px]"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-lg sm:rounded-[8px]"
       >
         {/* 頂部標題列 */}
         <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">

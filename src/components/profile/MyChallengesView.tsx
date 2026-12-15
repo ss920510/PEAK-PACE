@@ -235,7 +235,7 @@ export function MyChallengesView({
     segment === 'completed' ? filteredCompleted : buckets[segment];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3.5">
+    <div className="mx-auto max-w-[920px] space-y-3.5">
       {/* 個人資料與個人戰績卡片 */}
       <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)]">
         <div className="flex items-center justify-between gap-3 p-4">

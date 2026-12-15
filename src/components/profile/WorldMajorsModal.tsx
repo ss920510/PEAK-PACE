@@ -104,7 +104,7 @@ export function WorldMajorsModal({
         aria-modal="true"
         aria-labelledby="majors-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full flex-col rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-lg sm:rounded-[8px]"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-lg sm:rounded-[8px]"
       >
         {/* 頂部標題與進度條 */}
         <div className="shrink-0 border-b border-[var(--border-subtle)] px-4 py-3.5">
@@ -150,7 +150,7 @@ export function WorldMajorsModal({
         </div>
 
         {/* 7 場世界大滿貫馬拉松清單 */}
-        <div className="thin-scrollbar flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto px-4 safe-pb">
+        <div className="thin-scrollbar min-h-0 flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto px-4 safe-pb">
           {error && (
             <div className="my-2.5 rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[var(--alert-deadline)]">
               {error}

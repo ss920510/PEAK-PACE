@@ -115,8 +115,8 @@ export function ChatInputBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-3 ${
-        useSafeBottom ? 'safe-pb' : ''
+      className={`shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 pt-3 ${
+        useSafeBottom ? 'safe-pb' : 'pb-[calc(16px+env(safe-area-inset-bottom,0px))]'
       }`}
     >
       {error && (

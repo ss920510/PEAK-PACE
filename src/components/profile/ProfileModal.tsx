@@ -124,7 +124,7 @@ export function ProfileModal({
         aria-modal="true"
         aria-labelledby="profile-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92dvh] w-full flex-col rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-md sm:rounded-[8px]"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-md sm:rounded-[8px]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
           <h2

@@ -69,7 +69,7 @@ export function CompleteActivityModal({
         aria-modal="true"
         aria-labelledby="complete-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-md sm:rounded-[8px]"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:max-w-md sm:rounded-[8px]"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
           <div className="flex items-center gap-2">
@@ -93,7 +93,7 @@ export function CompleteActivityModal({
           </button>
         </div>
 
-        <form onSubmit={handleConfirm} className="space-y-4 px-4 py-4 safe-pb">
+        <form onSubmit={handleConfirm} className="thin-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pt-4 safe-pb">
           {error && (
             <div className="rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[var(--alert-deadline)]">
               {error}

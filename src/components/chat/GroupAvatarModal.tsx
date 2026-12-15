@@ -80,7 +80,7 @@ export function GroupAvatarModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:rounded-[8px]">
+      <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[12px] border border-[var(--border-subtle)] bg-[var(--bg-card)] sm:rounded-[8px]">
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
           <div className="flex items-center gap-2">
             <Camera className="h-4 w-4 text-[var(--accent-track)]" />
@@ -101,7 +101,7 @@ export function GroupAvatarModal({
           </button>
         </div>
 
-        <div className="thin-scrollbar flex-1 space-y-4 overflow-y-auto px-4 py-4 safe-pb">
+        <div className="thin-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pt-4 safe-pb">
           {/* 目前預覽 ＋ 上傳圖片 */}
           <div className="flex items-center justify-between gap-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5">
             <div className="flex min-w-0 items-center gap-3">
