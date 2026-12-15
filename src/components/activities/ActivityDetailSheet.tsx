@@ -35,7 +35,7 @@ export function ActivityDetailSheet({
     : null;
 
   return (
-    <div className="fixed inset-0 z-40 flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg-card)] lg:hidden">
+    <div className="fixed inset-0 z-40 !m-0 flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg-card)] lg:hidden">
       <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-3 safe-pt">
         <div className="tabular-nums flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)]">

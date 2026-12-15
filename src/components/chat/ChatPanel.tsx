@@ -310,7 +310,7 @@ export function ChatPanel({
       {/* 聊天室照片大圖檢視 */}
       {previewImageUrl && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-50 !m-0 flex items-center justify-center bg-black/80 p-4"
           onClick={() => setPreviewImageUrl(null)}
         >
           <button
