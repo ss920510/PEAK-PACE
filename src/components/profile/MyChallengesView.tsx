@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   Calendar,
@@ -71,6 +71,7 @@ interface MyChallengesViewProps {
 }
 
 type ProfileSectionTab = 'upcoming' | 'completed';
+type UpcomingRsvpFilter = 'all' | 'going' | 'maybe';
 
 const MAJOR_CITY_ZH: Record<string, string> = {
   'major-tokyo': '東京',
@@ -112,10 +113,37 @@ export function MyChallengesView({
 }: MyChallengesViewProps) {
   const [activeSection, setActiveSection] =
     useState<ProfileSectionTab>(initialSection);
+  const [upcomingFilter, setUpcomingFilter] =
+    useState<UpcomingRsvpFilter>('all');
+  const recordsSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setActiveSection(initialSection);
+    if (initialSection === 'completed') {
+      setUpcomingFilter('all');
+    }
   }, [initialSection]);
+
+  const scrollToRecords = () => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => {
+      recordsSectionRef.current?.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+  };
+
+  const handleQuickFilter = (
+    targetSection: ProfileSectionTab,
+    targetUpcomingFilter: UpcomingRsvpFilter = 'all'
+  ) => {
+    setActiveSection(targetSection);
+    setUpcomingFilter(targetUpcomingFilter);
+    scrollToRecords();
+  };
   const [baiyueModalOpen, setBaiyueModalOpen] = useState(false);
   const [majorsModalOpen, setMajorsModalOpen] = useState(false);
   const [busyInviteId, setBusyInviteId] = useState<string | null>(null);
@@ -234,6 +262,13 @@ export function MyChallengesView({
     });
   }, [buckets.completed, completedCategory, completedYear]);
 
+  const filteredUpcoming = useMemo(() => {
+    if (upcomingFilter === 'all') return buckets.upcoming;
+    return buckets.upcoming.filter(
+      (act) => act.rsvps[profile.uid]?.status === upcomingFilter
+    );
+  }, [buckets.upcoming, upcomingFilter, profile.uid]);
+
   const hasCompletedFilter =
     completedCategory !== 'all' || completedYear !== 'all';
 
@@ -293,34 +328,99 @@ export function MyChallengesView({
           </button>
         </div>
 
-        {/* 三欄不重複之個人活動統計 */}
-        <div className="mt-4 grid grid-cols-3 divide-x divide-[var(--color-border)] border-t border-[var(--color-border)] pt-3">
-          <div className="text-center">
+        {/* 三欄可操作統計快速篩選入口（與下方活動紀錄共用狀態並平滑捲動定位） */}
+        <div
+          role="group"
+          aria-label="個人活動快速篩選"
+          className="mt-4 grid grid-cols-3 gap-1.5 border-t border-[var(--color-border)] pt-3"
+        >
+          <button
+            type="button"
+            aria-pressed={activeSection === 'completed'}
+            onClick={() => handleQuickFilter('completed', 'all')}
+            className={`group relative flex min-h-[64px] flex-col items-center justify-center rounded-[10px] px-2 py-2 text-center transition active:scale-[0.98] ${
+              activeSection === 'completed'
+                ? 'bg-[var(--color-bg-page)] ring-1 ring-[var(--color-text-primary)]/20'
+                : 'hover:bg-[var(--color-bg-page)]/70'
+            }`}
+          >
             <span className="font-display text-[28px] font-bold leading-none text-[var(--color-text-primary)]">
               {buckets.completed.length}
             </span>
-            <p className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+            <span className="mt-1 text-[11px] font-semibold text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)]">
               已完成挑戰
-            </p>
-          </div>
+            </span>
+            {activeSection === 'completed' && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-1 h-[2.5px] w-6 rounded-full bg-[var(--color-text-primary)]"
+              />
+            )}
+          </button>
 
-          <div className="text-center">
+          <button
+            type="button"
+            aria-pressed={
+              activeSection === 'upcoming' && upcomingFilter === 'going'
+            }
+            onClick={() => handleQuickFilter('upcoming', 'going')}
+            className={`group relative flex min-h-[64px] flex-col items-center justify-center rounded-[10px] px-2 py-2 text-center transition active:scale-[0.98] ${
+              activeSection === 'upcoming' && upcomingFilter === 'going'
+                ? 'bg-[#FFF3EB] ring-1 ring-[#F5C5AA]'
+                : 'hover:bg-[var(--color-bg-page)]/70'
+            }`}
+          >
             <span className="font-display text-[28px] font-bold leading-none text-[var(--color-brand-accessible)]">
               {buckets.goingCount}
             </span>
-            <p className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+            <span
+              className={`mt-1 text-[11px] font-semibold ${
+                activeSection === 'upcoming' && upcomingFilter === 'going'
+                  ? 'text-[#B83800]'
+                  : 'text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)]'
+              }`}
+            >
               確定開衝
-            </p>
-          </div>
+            </span>
+            {activeSection === 'upcoming' && upcomingFilter === 'going' && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-1 h-[2.5px] w-6 rounded-full bg-[var(--color-brand)]"
+              />
+            )}
+          </button>
 
-          <div className="text-center">
+          <button
+            type="button"
+            aria-pressed={
+              activeSection === 'upcoming' && upcomingFilter === 'maybe'
+            }
+            onClick={() => handleQuickFilter('upcoming', 'maybe')}
+            className={`group relative flex min-h-[64px] flex-col items-center justify-center rounded-[10px] px-2 py-2 text-center transition active:scale-[0.98] ${
+              activeSection === 'upcoming' && upcomingFilter === 'maybe'
+                ? 'bg-[var(--color-bg-page)] ring-1 ring-[var(--color-border-strong)]'
+                : 'hover:bg-[var(--color-bg-page)]/70'
+            }`}
+          >
             <span className="font-display text-[28px] font-bold leading-none text-[var(--color-text-secondary)]">
               {buckets.maybeCount}
             </span>
-            <p className="mt-1 text-[11px] font-medium text-[var(--color-text-secondary)]">
+            <span
+              className={`mt-1 text-[11px] font-semibold ${
+                activeSection === 'upcoming' && upcomingFilter === 'maybe'
+                  ? 'text-[var(--color-text-primary)]'
+                  : 'text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)]'
+              }`}
+            >
               再看看
-            </p>
-          </div>
+            </span>
+            {activeSection === 'upcoming' && upcomingFilter === 'maybe' && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-1 h-[2.5px] w-6 rounded-full bg-[var(--color-text-secondary)]"
+              />
+            )}
+          </button>
         </div>
       </section>
 
@@ -516,53 +616,105 @@ export function MyChallengesView({
         </div>
       </section>
 
-      {/* 4. 個人即將行程與完成紀錄 */}
-      <section aria-label="個人行程與完成紀錄" className="space-y-3.5">
-        <div
-          role="tablist"
-          aria-label="切換即將行程與完成紀錄"
-          className="inline-flex rounded-[10px] bg-[var(--color-bg-subtle)] p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSection === 'upcoming'}
-            onClick={() => setActiveSection('upcoming')}
-            className={`tabular-nums min-h-[36px] rounded-[8px] px-4 text-xs font-semibold transition ${
-              activeSection === 'upcoming'
-                ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
-                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-            }`}
+      {/* 4. 個人即將行程與完成紀錄（scroll-mt-4 避免捲動定位時貼齊或被上方遮擋） */}
+      <section
+        ref={recordsSectionRef}
+        aria-label="個人行程與完成紀錄"
+        className="scroll-mt-4 space-y-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="切換即將行程與完成紀錄"
+            className="inline-flex rounded-[10px] bg-[var(--color-bg-subtle)] p-1"
           >
-            即將行程 ({buckets.upcoming.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSection === 'completed'}
-            onClick={() => setActiveSection('completed')}
-            className={`tabular-nums min-h-[36px] rounded-[8px] px-4 text-xs font-semibold transition ${
-              activeSection === 'completed'
-                ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
-                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
-            }`}
-          >
-            完成紀錄 ({buckets.completed.length})
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSection === 'upcoming'}
+              onClick={() => setActiveSection('upcoming')}
+              className={`tabular-nums min-h-[36px] rounded-[8px] px-4 text-xs font-semibold transition ${
+                activeSection === 'upcoming'
+                  ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
+                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              即將行程 ({buckets.upcoming.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSection === 'completed'}
+              onClick={() => setActiveSection('completed')}
+              className={`tabular-nums min-h-[36px] rounded-[8px] px-4 text-xs font-semibold transition ${
+                activeSection === 'completed'
+                  ? 'bg-[var(--color-bg-card)] text-[var(--color-text-primary)] shadow-sm'
+                  : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'
+              }`}
+            >
+              完成紀錄 ({buckets.completed.length})
+            </button>
+          </div>
+
+          {/* 即將行程 RSVP 子篩選（與頂部「確定開衝／再看看」統計共用狀態） */}
+          {activeSection === 'upcoming' && (
+            <div
+              role="group"
+              aria-label="依參與意願篩選即將行程"
+              className="flex items-center gap-1"
+            >
+              {(
+                [
+                  { key: 'all', label: '全部', count: buckets.upcoming.length },
+                  { key: 'going', label: '衝了', count: buckets.goingCount },
+                  { key: 'maybe', label: '再看看', count: buckets.maybeCount },
+                ] as const
+              ).map((opt) => {
+                const active = upcomingFilter === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setUpcomingFilter(opt.key)}
+                    className={`tabular-nums min-h-[32px] rounded-[8px] px-2.5 text-xs font-semibold transition ${
+                      active
+                        ? opt.key === 'going'
+                          ? 'bg-[#FFF3EB] text-[#B83800] ring-1 ring-[#F5C5AA]'
+                          : 'bg-[var(--color-text-primary)] text-white'
+                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-card)] hover:text-[var(--color-text-primary)]'
+                    }`}
+                  >
+                    {opt.label} ({opt.count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* A. 即將行程清單 */}
         {activeSection === 'upcoming' && (
           <>
-            {buckets.upcoming.length === 0 ? (
+            {filteredUpcoming.length === 0 ? (
               <EmptyState
                 icon={Calendar}
-                title="目前尚未加入即將到來的挑戰"
-                description="前往「挑戰」或「活動」表態參與，行程會自動整理在這裡。"
+                title={
+                  upcomingFilter === 'going'
+                    ? '目前沒有「確定開衝」的即將行程'
+                    : upcomingFilter === 'maybe'
+                      ? '目前沒有「再看看」的觀望行程'
+                      : '目前尚未加入即將到來的挑戰'
+                }
+                description={
+                  upcomingFilter !== 'all'
+                    ? '可切換回「全部」查看其他行程，或前往「活動」探索新挑戰。'
+                    : '前往「挑戰」或「活動」表態參與，行程會自動整理在這裡。'
+                }
               />
             ) : (
               <div className="space-y-2.5">
-                {buckets.upcoming.map((act) => {
+                {filteredUpcoming.map((act) => {
                   const myStatus = act.rsvps[profile.uid]?.status;
 
                   return (
