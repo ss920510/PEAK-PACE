@@ -166,6 +166,16 @@ export function ActivityDetailModal({
 
         {/* 內容捲動區 */}
         <div className="thin-scrollbar flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          {activity.memoryPhotoUrl && (
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-[12px] bg-neutral-900">
+              <img
+                src={activity.memoryPhotoUrl}
+                alt={`${activity.title} 紀念照片`}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
+
           <div>
             <h2
               id="activity-detail-title"

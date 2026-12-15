@@ -41,7 +41,8 @@ export function AppHeader({
   onOpenProfileModal,
 }: AppHeaderProps) {
   const mobileTitle = MOBILE_PAGE_TITLES[activeTab];
-  const showCreateAction = activeTab === 'countdown' || activeTab === 'activities';
+  // 手機端將主要新增活動入口集中於「活動」頁面，讓挑戰首頁保持純粹期待感
+  const showCreateAction = activeTab === 'activities';
 
   return (
     <div className="shrink-0">

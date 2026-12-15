@@ -59,11 +59,11 @@ export function AchievementCard({
         />
       </div>
 
-      {/* 單一大型完成數據主視覺（不重複百分比與剩餘數） */}
+      {/* 單一大型完成數據主視覺（始終與所屬運動分類色保持一致） */}
       <div className="mt-3 flex items-baseline gap-1.5">
         <span
           className="font-display text-3xl font-bold leading-none"
-          style={{ color: count > 0 ? accentColor : 'var(--color-brand-accessible)' }}
+          style={{ color: accentColor }}
         >
           {count}
         </span>

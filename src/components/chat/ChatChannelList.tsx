@@ -116,7 +116,7 @@ export function ChatChannelList({
         key={act.id}
         title={summary?.name || act.title}
         subtitle={`${sport.label} · ${formatActivityDateRange(act.eventDate, act.endDate, includeYear)}`}
-        badgeText={act.completed ? '已完賽' : undefined}
+        badgeText={act.completed ? '已完成' : undefined}
         lastMessageSender={summary?.lastMessageSenderName}
         lastMessageText={summary?.lastMessageText}
         lastMessageAt={summary?.lastMessageAt}
@@ -154,7 +154,7 @@ export function ChatChannelList({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="搜尋聊天室或活動討論…"
             aria-label="搜尋聊天室或活動討論"
-            className="h-10 w-full rounded-[10px] border border-transparent bg-[var(--color-bg-subtle)] pl-9 pr-9 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] transition focus:border-[var(--color-border-strong)] focus:bg-[var(--color-bg-card)] focus:outline-none sm:text-sm"
+            className="h-10 w-full rounded-[10px] border border-[var(--color-border)] bg-[var(--color-bg-card)] pl-9 pr-9 text-base text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] transition focus:border-[var(--color-text-primary)] focus:outline-none sm:text-sm"
           />
           {searchQuery && (
             <button
@@ -244,7 +244,7 @@ export function ChatChannelList({
             >
               <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--color-text-secondary)]">
                 <Archive className="h-4 w-4" strokeWidth={2} />
-                <span>已完賽歸檔</span>
+                <span>已完成歸檔</span>
                 <span className="tabular-nums rounded-full bg-[var(--color-bg-page)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-primary)]">
                   {archivedThreads.length}
                 </span>

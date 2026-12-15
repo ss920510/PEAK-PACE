@@ -121,3 +121,82 @@ export async function compressChatImageToDataUrl(file: File): Promise<string> {
 
   throw new Error('照片壓縮後仍超過容量上限，請改選解析度較低的照片。');
 }
+
+const MAX_MEMORY_PHOTO_BYTES = 180_000;
+const MEMORY_PHOTO_WIDTH = 800;
+const MEMORY_PHOTO_HEIGHT = 450;
+
+/**
+ * 將活動紀念照片置中裁切為 16:9（800×450）並壓縮為輕量 WebP/JPEG Data URL（<= 180KB）
+ * 沿用既有零 Cloud Storage 策略，直接存入 Firestore activities 文件。
+ */
+export async function compressMemoryPhotoToDataUrl(
+  file: File
+): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('請選擇圖片檔案（支援 JPG、PNG、WebP）。');
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error('原始照片超過 20 MB，請選擇較小的圖片。');
+  }
+
+  const img = await loadImage(file);
+  const targetRatio = MEMORY_PHOTO_WIDTH / MEMORY_PHOTO_HEIGHT;
+  const srcRatio = img.naturalWidth / img.naturalHeight;
+
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (srcRatio > targetRatio) {
+    // 來源較寬：左右置中裁切
+    sw = Math.round(img.naturalHeight * targetRatio);
+    sx = Math.round((img.naturalWidth - sw) / 2);
+  } else {
+    // 來源較高：上下置中裁切
+    sh = Math.round(img.naturalWidth / targetRatio);
+    sy = Math.round((img.naturalHeight - sh) / 2);
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = MEMORY_PHOTO_WIDTH;
+  canvas.height = MEMORY_PHOTO_HEIGHT;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('您的瀏覽器不支援圖片壓縮功能。');
+  }
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#171717';
+  ctx.fillRect(0, 0, MEMORY_PHOTO_WIDTH, MEMORY_PHOTO_HEIGHT);
+  ctx.drawImage(
+    img,
+    sx,
+    sy,
+    sw,
+    sh,
+    0,
+    0,
+    MEMORY_PHOTO_WIDTH,
+    MEMORY_PHOTO_HEIGHT
+  );
+
+  const formats: Array<{ mime: string; qualities: number[] }> = [
+    { mime: 'image/webp', qualities: [0.82, 0.72, 0.6, 0.48, 0.38] },
+    { mime: 'image/jpeg', qualities: [0.78, 0.66, 0.54, 0.42, 0.34] },
+  ];
+
+  for (const { mime, qualities } of formats) {
+    for (const q of qualities) {
+      const dataUrl = canvas.toDataURL(mime, q);
+      if (dataUrl.length <= MAX_MEMORY_PHOTO_BYTES) {
+        return dataUrl;
+      }
+    }
+  }
+
+  throw new Error('照片壓縮後仍超過容量上限，請更換一張較精簡的照片。');
+}

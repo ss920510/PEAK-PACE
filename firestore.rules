@@ -67,7 +67,8 @@ service cloud.firestore {
           )
           && data.eventDate is timestamp
           && isValidString(data.location, 1, 100)
-          && isValidString(data.description, 0, 2000);
+          && isValidString(data.description, 0, 2000)
+          && (!('memoryPhotoUrl' in data) || data.memoryPhotoUrl == null || isValidString(data.memoryPhotoUrl, 1, 200000));
       }
 
       function isValidCreatorEdit() {

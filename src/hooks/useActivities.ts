@@ -179,6 +179,10 @@ export function useActivities() {
                 ? d.completionNote.trim()
                 : null,
             completedAt: d.completedAt?.toDate?.() ?? null,
+            memoryPhotoUrl:
+              typeof d.memoryPhotoUrl === 'string' && d.memoryPhotoUrl.trim()
+                ? d.memoryPhotoUrl
+                : null,
             rsvps: parseRsvps(d.rsvps),
             completionInvites: parseCompletionInvites(d.completionInvites),
             createdAt: d.createdAt?.toDate?.(),
@@ -289,6 +293,7 @@ export function useActivities() {
           location: input.location.trim(),
           locationUrl: input.locationUrl?.trim() || null,
           description: input.description.trim(),
+          memoryPhotoUrl: input.memoryPhotoUrl ?? null,
           createdBy: profile.uid,
           status: 'open',
           rsvps: {
@@ -336,6 +341,7 @@ export function useActivities() {
           location: input.location.trim(),
           locationUrl: input.locationUrl?.trim() || null,
           description: input.description.trim(),
+          memoryPhotoUrl: input.memoryPhotoUrl ?? null,
           updatedAt: serverTimestamp(),
         });
       } catch (err) {

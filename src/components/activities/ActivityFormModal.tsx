@@ -1,5 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Waves, X } from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
+import { ImagePlus, Loader2, RefreshCw, Trash2, Waves, X } from 'lucide-react';
 import {
   SPORT_CATEGORIES,
   type Activity,
@@ -7,6 +13,7 @@ import {
   type PeakInfo,
   type SportCategory,
 } from '../../types/models';
+import { compressMemoryPhotoToDataUrl } from '../../lib/avatarCompressor';
 import { toDateInputValue, toDateTimeLocalValue } from '../../lib/dateUtils';
 import { CATEGORY_ICON_MAP } from './CategoryFilter';
 import { PeakSelector } from './PeakSelector';
@@ -55,8 +62,11 @@ export function ActivityFormModal({
   const [location, setLocation] = useState('');
   const [locationUrl, setLocationUrl] = useState('');
   const [description, setDescription] = useState('');
+  const [memoryPhotoUrl, setMemoryPhotoUrl] = useState<string | null>(null);
+  const [photoCompressing, setPhotoCompressing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -77,6 +87,7 @@ export function ActivityFormModal({
       setLocation(editingActivity.location);
       setLocationUrl(editingActivity.locationUrl || '');
       setDescription(editingActivity.description);
+      setMemoryPhotoUrl(editingActivity.memoryPhotoUrl ?? null);
     } else {
       setCategory('marathon');
       setCustomSportName('');
@@ -90,9 +101,28 @@ export function ActivityFormModal({
       setLocation('');
       setLocationUrl('');
       setDescription('');
+      setMemoryPhotoUrl(null);
     }
     setError(null);
   }, [open, editingActivity, initialDate]);
+
+  const handleSelectMemoryPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setPhotoCompressing(true);
+    try {
+      const dataUrl = await compressMemoryPhotoToDataUrl(file);
+      setMemoryPhotoUrl(dataUrl);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : '紀念照片處理失敗，請更換一張再試。'
+      );
+    } finally {
+      setPhotoCompressing(false);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  };
 
   if (!open) return null;
 
@@ -184,6 +214,7 @@ export function ActivityFormModal({
         location: cleanLocation,
         locationUrl: cleanLocationUrl || null,
         description: description.trim(),
+        memoryPhotoUrl,
       });
       onClose();
     } catch (err) {
@@ -444,6 +475,91 @@ export function ActivityFormModal({
               placeholder="填寫抽籤門檻、配速目標、住宿或裝備備註…"
               className="w-full rounded-[8px] border border-[var(--border-subtle)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--text-primary)] focus:outline-none"
             />
+          </div>
+
+          {/* 活動紀念照片（單張 16:9，供已完成活動於首頁共同回憶明信片呈現） */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold text-[var(--text-primary)]">
+                紀念照片（選填，自動裁切為 16:9）
+              </label>
+              <span className="text-[11px] text-[var(--text-secondary)]">
+                單張紀念照
+              </span>
+            </div>
+
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => void handleSelectMemoryPhoto(e)}
+              className="hidden"
+            />
+
+            {memoryPhotoUrl ? (
+              <div className="space-y-2">
+                <div className="aspect-[16/9] w-full overflow-hidden rounded-[10px] border border-[var(--border-subtle)] bg-neutral-900">
+                  <img
+                    src={memoryPhotoUrl}
+                    alt="活動紀念照片預覽"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={photoCompressing}
+                    onClick={() => photoInputRef.current?.click()}
+                    className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-white px-3 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-page)] disabled:opacity-50"
+                  >
+                    {photoCompressing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}
+                    <span>{photoCompressing ? '處理中…' : '更換照片'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={photoCompressing}
+                    onClick={() => setMemoryPhotoUrl(null)}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-white px-3.5 text-xs font-semibold text-[var(--status-danger)] transition hover:bg-[var(--status-danger-bg)] disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>移除照片</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={photoCompressing}
+                onClick={() => photoInputRef.current?.click()}
+                className="flex min-h-[92px] w-full flex-col items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[var(--color-border-strong)] bg-[var(--bg-page)] px-4 py-4 text-center transition hover:bg-[var(--color-bg-subtle)] disabled:opacity-50"
+              >
+                {photoCompressing ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin text-[var(--text-secondary)]" />
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      正在裁切與壓縮照片…
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <ImagePlus
+                      className="h-5 w-5 text-[var(--text-secondary)]"
+                      strokeWidth={1.8}
+                    />
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">
+                      上傳活動紀念照片
+                    </span>
+                    <span className="text-[11px] text-[var(--text-secondary)]">
+                      完賽後將以 16:9 明信片呈現於首頁共同回憶
+                    </span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-3.5 safe-pb">

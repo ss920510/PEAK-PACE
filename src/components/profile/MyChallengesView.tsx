@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Calendar,
   Check,
   ChevronDown,
-  Lock,
   MapPin,
   Medal,
   MessageSquare,
@@ -40,6 +39,7 @@ import { WorldMajorsModal } from './WorldMajorsModal';
 import { UserAvatar } from './UserAvatar';
 import { AchievementCard } from '../ui/AchievementCard';
 import { EventCategoryLabel } from '../ui/EventCategoryLabel';
+import { MajorCityMedal } from '../ui/MajorCityMedal';
 import { ParticipationStatus } from '../ui/ParticipationStatus';
 import { EmptyState } from '../ui/EmptyState';
 
@@ -48,6 +48,7 @@ interface MyChallengesViewProps {
   usersById: Record<string, UserProfile>;
   activities: Activity[];
   busyRsvpId: string | null;
+  initialSection?: 'upcoming' | 'completed';
   onEditProfile: () => void;
   onSelectRsvp: (activityId: string, status: RsvpStatus) => void;
   onOpenDiscussion: (activity: Activity) => void;
@@ -94,6 +95,7 @@ export function MyChallengesView({
   usersById,
   activities,
   busyRsvpId,
+  initialSection = 'upcoming',
   onEditProfile,
   onSelectRsvp,
   onOpenDiscussion,
@@ -103,7 +105,11 @@ export function MyChallengesView({
   onUpdateCompletedMajors,
 }: MyChallengesViewProps) {
   const [activeSection, setActiveSection] =
-    useState<ProfileSectionTab>('upcoming');
+    useState<ProfileSectionTab>(initialSection);
+
+  useEffect(() => {
+    setActiveSection(initialSection);
+  }, [initialSection]);
   const [baiyueModalOpen, setBaiyueModalOpen] = useState(false);
   const [majorsModalOpen, setMajorsModalOpen] = useState(false);
   const [busyInviteId, setBusyInviteId] = useState<string | null>(null);
@@ -383,7 +389,7 @@ export function MyChallengesView({
         </h3>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {/* 台灣百岳挑戰：山岳輪廓里程碑（單一視覺，不重複 0% 與剩餘數） */}
+          {/* 台灣百岳挑戰：山岳輪廓直接與完成進度連動填色，數據色與登山綠一致 */}
           <AchievementCard
             title="台灣百岳挑戰"
             subtitle="僅計入百岳名單，不含一般郊山"
@@ -395,7 +401,6 @@ export function MyChallengesView({
             onClick={() => setBaiyueModalOpen(true)}
           >
             <div className="space-y-2">
-              {/* 山岳剪影與 10 階段里程碑節點 */}
               <div className="relative overflow-hidden rounded-[8px] bg-[var(--color-bg-page)] px-2 pb-2 pt-3">
                 <svg
                   aria-hidden="true"
@@ -403,15 +408,30 @@ export function MyChallengesView({
                   preserveAspectRatio="none"
                   className="pointer-events-none absolute inset-x-0 top-0 h-11 w-full text-[#087D5C]"
                 >
+                  <defs>
+                    <clipPath id="baiyue-progress-clip">
+                      <rect
+                        x="0"
+                        y="0"
+                        width={Math.round(
+                          (completedBaiyueCount / TAIWAN_BAIYUE.length) * 300
+                        )}
+                        height="44"
+                      />
+                    </clipPath>
+                  </defs>
+                  {/* 未完成山脈底層輪廓 */}
                   <path
                     d="M0 44 L22 24 L48 36 L82 14 L118 32 L156 6 L194 28 L228 16 L264 34 L286 22 L300 32 L300 44 Z"
                     fill="currentColor"
-                    opacity="0.12"
+                    opacity="0.11"
                   />
+                  {/* 依實際完登進度同步點亮的山脈剪影 */}
                   <path
-                    d="M0 44 L36 30 L74 38 L112 20 L156 34 L204 18 L248 36 L300 26 L300 44 Z"
+                    d="M0 44 L22 24 L48 36 L82 14 L118 32 L156 6 L194 28 L228 16 L264 34 L286 22 L300 32 L300 44 Z"
                     fill="currentColor"
-                    opacity="0.08"
+                    opacity="0.36"
+                    clipPath="url(#baiyue-progress-clip)"
                   />
                 </svg>
 
@@ -445,15 +465,15 @@ export function MyChallengesView({
               </div>
 
               <p className="text-[11px] font-medium text-[var(--color-text-secondary)]">
-                每完成 10 座百岳即點亮一座里程碑 · 點擊查看百岳清單
+                每完成 10 座百岳點亮里程碑 · 點擊檢視完整百岳清單
               </p>
             </div>
           </AchievementCard>
 
-          {/* 世界七大馬：收藏感圓形城市獎章（手機 4+3 響應式排列、中文城市名、鎖頭/勾選雙重狀態） */}
+          {/* 世界七大馬：精簡七城市獨立地標獎章橫向預覽，完整大獎章收藏於詳細畫面 */}
           <AchievementCard
             title="世界七大馬挑戰"
-            subtitle="集齊七大城市馬拉松獎章"
+            subtitle="點擊開啟完整七城市獎章收藏"
             count={completedMajorsCount}
             total={WORLD_MARATHON_MAJORS.length}
             unit="場"
@@ -461,72 +481,30 @@ export function MyChallengesView({
             icon={Medal}
             onClick={() => setMajorsModalOpen(true)}
           >
-            <div className="flex flex-wrap justify-center gap-x-2.5 gap-y-3 pt-1">
-              {WORLD_MARATHON_MAJORS.map((major) => {
-                const record = completedMajorsMap[major.id];
-                const unlocked = Boolean(record);
-                const cityName = MAJOR_CITY_ZH[major.id] ?? major.name;
+            <div className="space-y-2">
+              <div className="no-scrollbar flex items-start justify-between gap-2 overflow-x-auto pb-0.5 pt-1">
+                {WORLD_MARATHON_MAJORS.map((major) => {
+                  const record = completedMajorsMap[major.id];
+                  const unlocked = Boolean(record);
+                  const cityName = MAJOR_CITY_ZH[major.id] ?? major.name;
 
-                return (
-                  <div
-                    key={major.id}
-                    className="flex w-[calc(25%-8px)] min-w-[60px] max-w-[74px] flex-col items-center text-center"
-                  >
-                    {/* 獎章本體（上方緞帶 ＋ 圓形徽章 ＋ 右下鎖頭／完成勾選） */}
-                    <div className="relative flex flex-col items-center">
-                      <span
-                        aria-hidden="true"
-                        className={`h-2 w-5 rounded-t-[2px] ${
-                          unlocked ? 'bg-[#2563EB]' : 'bg-neutral-300'
-                        }`}
+                  return (
+                    <div key={major.id} className="shrink-0">
+                      <MajorCityMedal
+                        majorId={major.id}
+                        cityName={cityName}
+                        unlocked={unlocked}
+                        year={record?.year}
+                        size="sm"
                       />
-                      <div
-                        className={`-mt-0.5 flex h-11 w-11 items-center justify-center rounded-full border-2 transition ${
-                          unlocked
-                            ? 'border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]'
-                            : 'border-dashed border-neutral-300 bg-[var(--color-bg-page)] text-neutral-400'
-                        }`}
-                      >
-                        <Medal
-                          className="h-5 w-5"
-                          strokeWidth={unlocked ? 2.1 : 1.7}
-                        />
-                      </div>
-
-                      {/* 狀態圖示：不單靠顏色區分未完成與已完成 */}
-                      <span
-                        aria-label={unlocked ? '已解鎖' : '未解鎖'}
-                        className={`absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-white ${
-                          unlocked
-                            ? 'bg-[#2563EB] text-white'
-                            : 'bg-neutral-400 text-white'
-                        }`}
-                      >
-                        {unlocked ? (
-                          <Check className="h-2.5 w-2.5" strokeWidth={3} />
-                        ) : (
-                          <Lock className="h-2.5 w-2.5" strokeWidth={2.5} />
-                        )}
-                      </span>
                     </div>
+                  );
+                })}
+              </div>
 
-                    <span
-                      className={`mt-1.5 text-xs font-semibold leading-tight ${
-                        unlocked
-                          ? 'text-[var(--color-text-primary)]'
-                          : 'text-[var(--color-text-secondary)]'
-                      }`}
-                    >
-                      {cityName}
-                    </span>
-                    {unlocked && record?.year && (
-                      <span className="tabular-nums text-[10px] font-medium text-[#2563EB]">
-                        {record.year}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+              <p className="text-[11px] font-medium text-[var(--color-text-secondary)]">
+                七大城市專屬地標獎章 · 點擊紀錄完賽年份與成績
+              </p>
             </div>
           </AchievementCard>
         </div>
@@ -753,9 +731,20 @@ export function MyChallengesView({
 
                       <article
                         onClick={() => onOpenDiscussion(act)}
-                        className="cursor-pointer rounded-[12px] bg-[var(--color-bg-card)] p-3.5 transition hover:bg-neutral-50/80"
+                        className="cursor-pointer overflow-hidden rounded-[12px] bg-[var(--color-bg-card)] transition hover:bg-neutral-50/80"
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        {/* 已上傳的 16:9 紀念照片呈現於個人完成紀錄 */}
+                        {act.memoryPhotoUrl && (
+                          <div className="aspect-[16/9] w-full overflow-hidden bg-neutral-900">
+                            <img
+                              src={act.memoryPhotoUrl}
+                              alt={`${act.title} 紀念照片`}
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        )}
+
+                        <div className="flex items-start justify-between gap-2 p-3.5">
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="tabular-nums text-xs font-semibold text-[var(--color-text-secondary)]">

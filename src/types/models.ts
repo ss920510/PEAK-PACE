@@ -85,6 +85,7 @@ export interface Activity {
   completed?: boolean;
   completionNote?: string | null;
   completedAt?: Date | null;
+  memoryPhotoUrl?: string | null;
   rsvps: Record<string, RsvpEntry>;
   completionInvites?: Record<string, CompletionInviteEntry>;
   createdAt?: Date;
@@ -102,6 +103,7 @@ export interface ActivityFormInput {
   location: string;
   locationUrl: string | null;
   description: string;
+  memoryPhotoUrl?: string | null;
 }
 
 export interface ChatMessage {

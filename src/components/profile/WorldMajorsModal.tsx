@@ -2,6 +2,17 @@ import { useMemo, useState } from 'react';
 import { Check, Footprints, X } from 'lucide-react';
 import { WORLD_MARATHON_MAJORS } from '../../data/worldMajors';
 import type { CompletedMajorEntry } from '../../types/models';
+import { MajorCityMedal } from '../ui/MajorCityMedal';
+
+const MAJOR_CITY_ZH: Record<string, string> = {
+  'major-tokyo': '東京',
+  'major-boston': '波士頓',
+  'major-london': '倫敦',
+  'major-sydney': '雪梨',
+  'major-berlin': '柏林',
+  'major-chicago': '芝加哥',
+  'major-nyc': '紐約',
+};
 
 interface WorldMajorsModalProps {
   open: boolean;
@@ -149,8 +160,32 @@ export function WorldMajorsModal({
           </div>
         </div>
 
-        {/* 7 場世界大滿貫馬拉松清單 */}
-        <div className="thin-scrollbar min-h-0 flex-1 divide-y divide-[var(--border-subtle)] overflow-y-auto px-4 safe-pb">
+        {/* 7 場世界大滿貫馬拉松：頂部完整七城市地標獎章收藏牆 ＋ 逐場紀錄 */}
+        <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-4 safe-pb">
+          <div className="my-3 flex flex-wrap justify-center gap-x-3 gap-y-3 rounded-[12px] bg-[var(--color-bg-page)] p-3.5">
+            {WORLD_MARATHON_MAJORS.map((major) => {
+              const record = completedMap[major.id];
+              return (
+                <button
+                  key={`medal-${major.id}`}
+                  type="button"
+                  disabled={savingId === major.id}
+                  onClick={() => void handleToggle(major.id)}
+                  className="w-[calc(25%-10px)] min-w-[64px] max-w-[76px] transition hover:opacity-85 disabled:opacity-50"
+                >
+                  <MajorCityMedal
+                    majorId={major.id}
+                    cityName={MAJOR_CITY_ZH[major.id] ?? major.name}
+                    unlocked={Boolean(record)}
+                    year={record?.year}
+                    size="md"
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="divide-y divide-[var(--border-subtle)]">
           {error && (
             <div className="my-2.5 rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[var(--alert-deadline)]">
               {error}
@@ -263,6 +298,7 @@ export function WorldMajorsModal({
               </div>
             );
           })}
+          </div>
         </div>
       </div>
     </div>

@@ -90,6 +90,9 @@ export function App() {
 
   // 預設首頁為「挑戰（倒數）」
   const [activeTab, setActiveTab] = useState<MainTab>('countdown');
+  const [profileInitialSection, setProfileInitialSection] = useState<
+    'upcoming' | 'completed'
+  >('upcoming');
   const [filters, setFilters] = useState<TimelineFilters>(
     DEFAULT_TIMELINE_FILTERS
   );
@@ -514,6 +517,10 @@ export function App() {
                   onOpenDetail={(act) => setCountdownDetailActivityId(act.id)}
                   onOpenDiscussion={handleOpenDiscussion}
                   onOpenCreateActivity={() => openCreateModal(null)}
+                  onViewCompletedHistory={() => {
+                    setProfileInitialSection('completed');
+                    setActiveTab('mine');
+                  }}
                 />
               )}
             </div>
@@ -595,6 +602,7 @@ export function App() {
                   usersById={usersById}
                   activities={activities}
                   busyRsvpId={busyRsvpId}
+                  initialSection={profileInitialSection}
                   onEditProfile={() => setProfileModalOpen(true)}
                   onSelectRsvp={handleRsvp}
                   onOpenDiscussion={handleOpenDiscussion}
