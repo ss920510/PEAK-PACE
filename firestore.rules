@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedMember() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/member_passes/$(request.auth.uid));
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // 1. 系統密語雜湊設定：禁止任何客戶端讀寫（僅管理員透過 Firebase Console 設定）
+    match /config/secret {
+      allow read, write: if false;
+    }
+
+    // 2. 成員通行憑證：首次進入時由伺服器端比對密語 SHA-256 雜湊
+    match /member_passes/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/config/secret)
+        && request.resource.data.keys().hasOnly(['passcodeHash', 'verifiedAt'])
+        && request.resource.data.passcodeHash ==
+           get(/databases/$(database)/documents/config/secret).data.passcodeHash
+        && request.resource.data.verifiedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 3. 成員公開設定：已驗證成員可讀；本人可編輯自己，亦支援聊天室新增／管理群組成員
+    match /users/{uid} {
+      allow read: if isVerifiedMember();
+      allow create, update: if isVerifiedMember()
+        && request.resource.data.uid == uid
+        && isValidString(request.resource.data.displayName, 1, 24)
+        && request.resource.data.avatarType in ['preset', 'upload']
+        && isValidString(request.resource.data.avatarValue, 1, 30000);
+      allow delete: if isVerifiedMember() && request.auth.uid != uid;
+    }
+
+    // 4. 運動活動與報名狀態
+    match /activities/{activityId} {
+      function isOnlyUpdatingOwnRsvp() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rsvps', 'updatedAt'])
+          && request.resource.data.rsvps.diff(resource.data.rsvps).affectedKeys().hasOnly([request.auth.uid])
+          && (
+            !(request.auth.uid in request.resource.data.rsvps) ||
+            (
+              request.resource.data.rsvps[request.auth.uid].keys().hasOnly(['status', 'updatedAt']) &&
+              request.resource.data.rsvps[request.auth.uid].status in ['going', 'maybe', 'not_going']
+            )
+          );
+      }
+
+      function isValidActivityFields(data) {
+        return isValidString(data.title, 1, 60)
+          && data.category in ['hiking', 'marathon', 'harco', 'weight', 'other']
+          && (
+            data.category != 'other' ||
+            ('customSportName' in data && isValidString(data.customSportName, 1, 20))
+          )
+          && data.eventDate is timestamp
+          && isValidString(data.location, 1, 100)
+          && isValidString(data.description, 0, 2000);
+      }
+
+      function isValidCreatorEdit() {
+        return resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.rsvps == resource.data.rsvps
+          && isValidActivityFields(request.resource.data)
+          && request.resource.data.status in ['open', 'cancelled'];
+      }
+
+      function isOnlyUpdatingCompletion() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed', 'completionNote', 'completedAt', 'updatedAt'])
+          && request.resource.data.completed is bool
+          && (
+            request.resource.data.completionNote == null ||
+            isValidString(request.resource.data.completionNote, 0, 80)
+          );
+      }
+
+      // 已完賽活動邀請同行朋友
+      function isOnlyInvitingCompanions() {
+        return resource.data.completed == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completionInvites', 'updatedAt'])
+          && request.resource.data.completionInvites is map;
+      }
+
+      // 被邀請的朋友回覆接受／不接受（接受時同步更新本人 rsvps.{uid}）
+      function isOnlyRespondingToCompletionInvite() {
+        return resource.data.completed == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completionInvites', 'rsvps', 'updatedAt'])
+          && request.resource.data.completionInvites.diff(resource.data.completionInvites).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.completionInvites[request.auth.uid].status in ['accepted', 'declined']
+          && (
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rsvps']) ||
+            (
+              request.resource.data.rsvps.diff(resource.data.rsvps).affectedKeys().hasOnly([request.auth.uid]) &&
+              request.resource.data.rsvps[request.auth.uid].status == 'going'
+            )
+          );
+      }
+
+      allow read: if isVerifiedMember();
+
+      allow create: if isVerifiedMember()
+        && request.resource.data.createdBy == request.auth.uid
+        && isValidActivityFields(request.resource.data)
+        && request.resource.data.status == 'open'
+        && request.resource.data.rsvps is map;
+
+      allow update: if isVerifiedMember() && (
+        isOnlyUpdatingOwnRsvp() ||
+        isOnlyUpdatingCompletion() ||
+        isOnlyInvitingCompanions() ||
+        isOnlyRespondingToCompletionInvite() ||
+        isValidCreatorEdit()
+      );
+
+      allow delete: if isVerifiedMember() && resource.data.createdBy == request.auth.uid;
+    }
+
+    // 5. 即時聊天訊息（支援文字、壓縮照片與回覆個別訊息）
+    match /messages/{messageId} {
+      allow read: if isVerifiedMember();
+      allow create: if isVerifiedMember()
+        && request.resource.data.senderId == request.auth.uid
+        && isValidString(request.resource.data.channelId, 1, 80)
+        && isValidString(request.resource.data.senderNameSnapshot, 1, 24)
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 500
+        && (
+          request.resource.data.text.size() >= 1 ||
+          (
+            'imageUrl' in request.resource.data &&
+            isValidString(request.resource.data.imageUrl, 1, 260000)
+          )
+        )
+        && request.resource.data.type in ['text', 'system']
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 6. 聊天室頻道名稱與群組頭貼設定
+    match /channels/{channelId} {
+      allow read: if isVerifiedMember();
+      allow create, update: if isVerifiedMember()
+        && (!('name' in request.resource.data) || isValidString(request.resource.data.name, 1, 30))
+        && (!('avatarType' in request.resource.data) || request.resource.data.avatarType in ['preset', 'upload'])
+        && (!('avatarValue' in request.resource.data) || isValidString(request.resource.data.avatarValue, 1, 30000));
+      allow delete: if false;
+    }
+  }
+}

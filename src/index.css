@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #F7F7F5;
+  --bg-card: #FFFFFF;
+  --border-subtle: #E5E7EB;
+  --text-primary: #18181B;
+  --text-secondary: #71717A;
+  --accent-track: #FC4C02;
+  --accent-track-hover: #E04402;
+  --cat-marathon-bg: #EFF6FF;
+  --cat-marathon-text: #1D4ED8;
+  --cat-hiking-bg: #ECFDF5;
+  --cat-hiking-text: #047857;
+  --cat-hybrid-bg: #FFFBEB;
+  --cat-hybrid-text: #B45309;
+  --cat-neutral-bg: #F4F4F5;
+  --cat-neutral-text: #3F3F46;
+  --alert-deadline: #DC2626;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 防止 iOS Safari 點擊輸入框自動強制放大畫面 */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.thin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+  border-radius: 4px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #A1A1AA;
+}

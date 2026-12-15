@@ -1,0 +1,422 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Timestamp,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+} from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import {
+  createDemoActivity,
+  deleteDemoActivity,
+  getDemoActivities,
+  inviteDemoCompletionCompanion,
+  markDemoActivityCompleted,
+  respondDemoCompletionInvite,
+  subscribeDemoStore,
+  toggleDemoRsvp,
+  updateDemoActivity,
+} from '../lib/demoStore';
+import { mapFirebaseErrorToZhTW } from '../lib/errorMessages';
+import { useAuth } from '../contexts/AuthContext';
+import type {
+  Activity,
+  ActivityFormInput,
+  CompletionInviteEntry,
+  PeakInfo,
+  RsvpEntry,
+  RsvpStatus,
+  SportCategory,
+} from '../types/models';
+
+const VALID_CATEGORIES: SportCategory[] = [
+  'hiking',
+  'marathon',
+  'harco',
+  'weight',
+  'other',
+];
+
+function parseRsvps(raw: unknown): Record<string, RsvpEntry> {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: Record<string, RsvpEntry> = {};
+  for (const [uid, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (entry && typeof entry === 'object' && 'status' in entry) {
+      const status = (entry as { status?: unknown }).status;
+      if (status === 'going' || status === 'maybe' || status === 'not_going') {
+        const updatedAtRaw = (entry as { updatedAt?: { toDate?: () => Date } })
+          .updatedAt;
+        result[uid] = {
+          status,
+          updatedAt: updatedAtRaw?.toDate?.(),
+        };
+      }
+    }
+  }
+  return result;
+}
+
+function parseCompletionInvites(
+  raw: unknown
+): Record<string, CompletionInviteEntry> {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: Record<string, CompletionInviteEntry> = {};
+  for (const [uid, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (entry && typeof entry === 'object' && 'status' in entry) {
+      const obj = entry as {
+        status?: unknown;
+        invitedBy?: unknown;
+        invitedAt?: { toDate?: () => Date };
+        respondedAt?: { toDate?: () => Date };
+      };
+      if (
+        obj.status === 'pending' ||
+        obj.status === 'accepted' ||
+        obj.status === 'declined'
+      ) {
+        result[uid] = {
+          status: obj.status,
+          invitedBy: typeof obj.invitedBy === 'string' ? obj.invitedBy : '',
+          invitedAt: obj.invitedAt?.toDate?.(),
+          respondedAt: obj.respondedAt?.toDate?.(),
+        };
+      }
+    }
+  }
+  return result;
+}
+
+function parsePeakInfo(raw: unknown): PeakInfo | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    (obj.group === 'baiyue' ||
+      obj.group === 'xiaobaiyue' ||
+      obj.group === 'custom') &&
+    typeof obj.name === 'string' &&
+    obj.name.trim()
+  ) {
+    return {
+      group: obj.group,
+      name: obj.name.trim(),
+      county: typeof obj.county === 'string' ? obj.county : undefined,
+      elevation: typeof obj.elevation === 'number' ? obj.elevation : undefined,
+      number: typeof obj.number === 'number' ? obj.number : undefined,
+    };
+  }
+  return null;
+}
+
+export function useActivities() {
+  const { phase, isDemoMode, profile } = useAuth();
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (phase !== 'ready') {
+      setActivities([]);
+      setLoading(false);
+      return;
+    }
+
+    if (isDemoMode) {
+      setActivities(getDemoActivities());
+      setLoading(false);
+      setError(null);
+      return subscribeDemoStore(() => {
+        setActivities(getDemoActivities());
+      });
+    }
+
+    if (!db) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const q = query(collection(db, 'activities'), orderBy('eventDate', 'asc'));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const list: Activity[] = snapshot.docs.map((docSnap) => {
+          const d = docSnap.data();
+          const category: SportCategory = VALID_CATEGORIES.includes(d.category)
+            ? d.category
+            : 'other';
+          return {
+            id: docSnap.id,
+            title: String(d.title || '未命名挑戰'),
+            category,
+            customSportName:
+              typeof d.customSportName === 'string' ? d.customSportName : null,
+            peakInfo: parsePeakInfo(d.peakInfo),
+            eventDate: d.eventDate?.toDate?.() ?? new Date(),
+            registrationDeadline: d.registrationDeadline?.toDate?.() ?? null,
+            endDate: d.endDate?.toDate?.() ?? null,
+            location: String(d.location || ''),
+            locationUrl:
+              typeof d.locationUrl === 'string' && d.locationUrl.trim()
+                ? d.locationUrl.trim()
+                : null,
+            description: String(d.description || ''),
+            createdBy: String(d.createdBy || ''),
+            status: d.status === 'cancelled' ? 'cancelled' : 'open',
+            completed: Boolean(d.completed),
+            completionNote:
+              typeof d.completionNote === 'string' && d.completionNote.trim()
+                ? d.completionNote.trim()
+                : null,
+            completedAt: d.completedAt?.toDate?.() ?? null,
+            rsvps: parseRsvps(d.rsvps),
+            completionInvites: parseCompletionInvites(d.completionInvites),
+            createdAt: d.createdAt?.toDate?.(),
+            updatedAt: d.updatedAt?.toDate?.(),
+          };
+        });
+        setActivities(list);
+        setLoading(false);
+        setError(null);
+      },
+      (err) => {
+        setError(mapFirebaseErrorToZhTW(err));
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [phase, isDemoMode]);
+
+  const createActivity = useCallback(
+    async (input: ActivityFormInput): Promise<string> => {
+      if (!profile) throw new Error('尚未登入，無法新增活動。');
+
+      if (isDemoMode) {
+        return createDemoActivity(input);
+      }
+      if (!db) throw new Error('資料庫尚未就緒。');
+
+      try {
+        const payload = {
+          title: input.title.trim(),
+          category: input.category,
+          customSportName:
+            input.category === 'other'
+              ? input.customSportName?.trim() || null
+              : null,
+          peakInfo: input.category === 'hiking' ? input.peakInfo : null,
+          eventDate: Timestamp.fromDate(input.eventDate),
+          endDate: input.endDate ? Timestamp.fromDate(input.endDate) : null,
+          registrationDeadline: input.registrationDeadline
+            ? Timestamp.fromDate(input.registrationDeadline)
+            : null,
+          location: input.location.trim(),
+          locationUrl: input.locationUrl?.trim() || null,
+          description: input.description.trim(),
+          createdBy: profile.uid,
+          status: 'open',
+          rsvps: {
+            [profile.uid]: {
+              status: 'going',
+              updatedAt: serverTimestamp(),
+            },
+          },
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        const docRef = await addDoc(collection(db, 'activities'), payload);
+        return docRef.id;
+      } catch (err) {
+        throw new Error(mapFirebaseErrorToZhTW(err));
+      }
+    },
+    [profile, isDemoMode]
+  );
+
+  const updateActivity = useCallback(
+    async (activityId: string, input: ActivityFormInput) => {
+      if (!profile) throw new Error('尚未登入，無法編輯挑戰。');
+
+      if (isDemoMode) {
+        updateDemoActivity(activityId, input);
+        return;
+      }
+      if (!db) throw new Error('資料庫尚未就緒。');
+
+      try {
+        await updateDoc(doc(db, 'activities', activityId), {
+          title: input.title.trim(),
+          category: input.category,
+          customSportName:
+            input.category === 'other'
+              ? input.customSportName?.trim() || null
+              : null,
+          peakInfo: input.category === 'hiking' ? input.peakInfo : null,
+          eventDate: Timestamp.fromDate(input.eventDate),
+          endDate: input.endDate ? Timestamp.fromDate(input.endDate) : null,
+          registrationDeadline: input.registrationDeadline
+            ? Timestamp.fromDate(input.registrationDeadline)
+            : null,
+          location: input.location.trim(),
+          locationUrl: input.locationUrl?.trim() || null,
+          description: input.description.trim(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        throw new Error(mapFirebaseErrorToZhTW(err));
+      }
+    },
+    [profile, isDemoMode]
+  );
+
+  const deleteActivity = useCallback(
+    async (activityId: string) => {
+      if (isDemoMode) {
+        deleteDemoActivity(activityId);
+        return;
+      }
+      if (!db) throw new Error('資料庫尚未就緒。');
+
+      try {
+        await deleteDoc(doc(db, 'activities', activityId));
+      } catch (err) {
+        throw new Error(mapFirebaseErrorToZhTW(err));
+      }
+    },
+    [isDemoMode]
+  );
+
+  const setRsvp = useCallback(
+    async (activityId: string, status: RsvpStatus) => {
+      if (!profile) throw new Error('尚未登入，無法更新狀態。');
+
+      if (isDemoMode) {
+        toggleDemoRsvp(activityId, status);
+        return;
+      }
+      if (!db) throw new Error('資料庫尚未就緒。');
+
+      try {
+        await updateDoc(doc(db, 'activities', activityId), {
+          [`rsvps.${profile.uid}`]: {
+            status,
+            updatedAt: serverTimestamp(),
+          },
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        throw new Error(mapFirebaseErrorToZhTW(err));
+      }
+    },
+    [profile, isDemoMode]
+  );
+
+  const setCompletion = useCallback(
+    async (
+      activityId: string,
+      completed: boolean,
+      completionNote: string | null
+    ) => {
+      if (!profile) throw new Error('尚未登入，無法更新完賽狀態。');
+      const cleanNote = completionNote?.trim()
+        ? completionNote.trim().slice(0, 80)
+        : null;
+
+      if (isDemoMode) {
+        markDemoActivityCompleted(activityId, completed, cleanNote);
+        return;
+      }
+      if (!db) throw new Error('資料庫尚未就緒。');
+
+      try {
+        await updateDoc(doc(db, 'activities', activityId), {
+          completed,
+          completionNote: completed ? cleanNote : null,
+          completedAt: completed ? serverTimestamp() : null,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        throw new Error(mapFirebaseErrorToZhTW(err));
+      }
+    },
+    [profile, isDemoMode]
+  );
+
+  const inviteCompletionCompanion = useCallback(
+    async (activityId: string, targetUid: string) => {
+      if (!profile) throw new Error('尚未登入，無法邀請朋友。');
+
+      if (isDemoMode) {
+        inviteDemoCompletionCompanion(activityId, targetUid, profile.uid);
+        return;
+      }
+      if (!db) throw new Error('資料庫尚未就緒。');
+
+      try {
+        await updateDoc(doc(db, 'activities', activityId), {
+          [`completionInvites.${targetUid}`]: {
+            status: 'pending',
+            invitedBy: profile.uid,
+            invitedAt: serverTimestamp(),
+          },
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        throw new Error(mapFirebaseErrorToZhTW(err));
+      }
+    },
+    [profile, isDemoMode]
+  );
+
+  const respondCompletionInvite = useCallback(
+    async (activityId: string, accept: boolean) => {
+      if (!profile) throw new Error('尚未登入，無法回覆邀請。');
+
+      if (isDemoMode) {
+        respondDemoCompletionInvite(activityId, profile.uid, accept);
+        return;
+      }
+      if (!db) throw new Error('資料庫尚未就緒。');
+
+      try {
+        const payload: Record<string, unknown> = {
+          [`completionInvites.${profile.uid}.status`]: accept
+            ? 'accepted'
+            : 'declined',
+          [`completionInvites.${profile.uid}.respondedAt`]: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (accept) {
+          payload[`rsvps.${profile.uid}`] = {
+            status: 'going',
+            updatedAt: serverTimestamp(),
+          };
+        }
+        await updateDoc(doc(db, 'activities', activityId), payload);
+      } catch (err) {
+        throw new Error(mapFirebaseErrorToZhTW(err));
+      }
+    },
+    [profile, isDemoMode]
+  );
+
+  return {
+    activities,
+    loading,
+    error,
+    createActivity,
+    updateActivity,
+    deleteActivity,
+    setRsvp,
+    setCompletion,
+    inviteCompletionCompanion,
+    respondCompletionInvite,
+  };
+}
