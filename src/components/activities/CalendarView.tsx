@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
+  Flag,
   List,
   Plus,
 } from 'lucide-react';
@@ -97,8 +98,26 @@ export function CalendarView({
   const [pickerYear, setPickerYear] = useState(today.getFullYear());
   const pickerRef = useRef<HTMLDivElement | null>(null);
 
+  // 月曆網格左右滑動手勢狀態
+  const swipeStartRef = useRef<{
+    x: number;
+    y: number;
+    source: 'touch' | 'pointer';
+    locked: 'horizontal' | 'vertical' | null;
+  } | null>(null);
+  const didSwipeRef = useRef(false);
+  const swipeResetTimerRef = useRef<number | null>(null);
+
   // 活動詳情視窗
   const [modalActivityId, setModalActivityId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (swipeResetTimerRef.current !== null) {
+        window.clearTimeout(swipeResetTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -269,26 +288,28 @@ export function CalendarView({
     [activities, modalActivityId]
   );
 
+  const navigateToMonth = (targetYear: number, targetMonth: number) => {
+    const normalized = new Date(targetYear, targetMonth, 1);
+    const nextYear = normalized.getFullYear();
+    const nextMonth = normalized.getMonth();
+    if (nextYear < MIN_YEAR || nextYear > MAX_YEAR) return;
+
+    const currentDay = parseDateKey(selectedDateKey).getDate();
+    const daysInTargetMonth = new Date(nextYear, nextMonth + 1, 0).getDate();
+    const clampedDay = Math.min(currentDay, daysInTargetMonth);
+
+    setViewYear(nextYear);
+    setViewMonth(nextMonth);
+    setSelectedDateKey(toDateKey(new Date(nextYear, nextMonth, clampedDay)));
+    setPickerOpen(false);
+  };
+
   const handlePrevMonth = () => {
-    if (viewMonth === 0) {
-      if (viewYear > MIN_YEAR) {
-        setViewYear((y) => y - 1);
-        setViewMonth(11);
-      }
-    } else {
-      setViewMonth((m) => m - 1);
-    }
+    navigateToMonth(viewYear, viewMonth - 1);
   };
 
   const handleNextMonth = () => {
-    if (viewMonth === 11) {
-      if (viewYear < MAX_YEAR) {
-        setViewYear((y) => y + 1);
-        setViewMonth(0);
-      }
-    } else {
-      setViewMonth((m) => m + 1);
-    }
+    navigateToMonth(viewYear, viewMonth + 1);
   };
 
   const handleGoToday = () => {
@@ -299,9 +320,55 @@ export function CalendarView({
   };
 
   const handlePickMonth = (monthIndex: number) => {
-    setViewYear(pickerYear);
-    setViewMonth(monthIndex);
-    setPickerOpen(false);
+    navigateToMonth(pickerYear, monthIndex);
+  };
+
+  const SWIPE_THRESHOLD_PX = 48;
+  const SWIPE_AXIS_RATIO = 1.2;
+
+  const markDidSwipe = () => {
+    didSwipeRef.current = true;
+    if (swipeResetTimerRef.current !== null) {
+      window.clearTimeout(swipeResetTimerRef.current);
+    }
+    swipeResetTimerRef.current = window.setTimeout(() => {
+      didSwipeRef.current = false;
+      swipeResetTimerRef.current = null;
+    }, 350);
+  };
+
+  const finishSwipe = (endX: number, endY: number, source: 'touch' | 'pointer') => {
+    const start = swipeStartRef.current;
+    if (!start || start.source !== source) return;
+    swipeStartRef.current = null;
+
+    const dx = endX - start.x;
+    const dy = endY - start.y;
+    if (
+      start.locked !== 'vertical' &&
+      Math.abs(dx) >= SWIPE_THRESHOLD_PX &&
+      Math.abs(dx) > Math.abs(dy) * SWIPE_AXIS_RATIO
+    ) {
+      markDidSwipe();
+      if (dx < 0) {
+        handleNextMonth();
+      } else {
+        handlePrevMonth();
+      }
+    }
+  };
+
+  const updateSwipeLock = (currX: number, currY: number, source: 'touch' | 'pointer') => {
+    const start = swipeStartRef.current;
+    if (!start || start.source !== source || start.locked !== null) return;
+    const dx = currX - start.x;
+    const dy = currY - start.y;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+      start.locked =
+        Math.abs(dx) > Math.abs(dy) * SWIPE_AXIS_RATIO
+          ? 'horizontal'
+          : 'vertical';
+    }
   };
 
   return (
@@ -565,7 +632,70 @@ export function CalendarView({
             </div>
 
             {/* 緊湊月曆日期網格：圓形選取態、活動圓點緊貼日期正下方 */}
-            <div className="grid grid-cols-7 gap-y-0.5">
+            <div
+              className="grid grid-cols-7 gap-y-0.5 touch-pan-y select-none"
+              onTouchStart={(e) => {
+                if (e.touches.length !== 1) {
+                  swipeStartRef.current = null;
+                  return;
+                }
+                const touch = e.touches[0];
+                didSwipeRef.current = false;
+                swipeStartRef.current = {
+                  x: touch.clientX,
+                  y: touch.clientY,
+                  source: 'touch',
+                  locked: null,
+                };
+              }}
+              onTouchMove={(e) => {
+                if (e.touches.length !== 1) {
+                  swipeStartRef.current = null;
+                  return;
+                }
+                const touch = e.touches[0];
+                updateSwipeLock(touch.clientX, touch.clientY, 'touch');
+              }}
+              onTouchEnd={(e) => {
+                const touch = e.changedTouches[0];
+                if (!touch) {
+                  swipeStartRef.current = null;
+                  return;
+                }
+                finishSwipe(touch.clientX, touch.clientY, 'touch');
+              }}
+              onTouchCancel={() => {
+                swipeStartRef.current = null;
+              }}
+              onPointerDown={(e) => {
+                if (e.pointerType === 'touch' || e.button !== 0) return;
+                didSwipeRef.current = false;
+                swipeStartRef.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  source: 'pointer',
+                  locked: null,
+                };
+              }}
+              onPointerMove={(e) => {
+                if (e.pointerType === 'touch') return;
+                updateSwipeLock(e.clientX, e.clientY, 'pointer');
+              }}
+              onPointerUp={(e) => {
+                if (e.pointerType === 'touch') return;
+                finishSwipe(e.clientX, e.clientY, 'pointer');
+              }}
+              onPointerCancel={() => {
+                swipeStartRef.current = null;
+              }}
+              onClickCapture={(e) => {
+                if (didSwipeRef.current) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  didSwipeRef.current = false;
+                }
+              }}
+            >
               {calendarCells.map((cell) => {
                 const isToday = cell.key === todayKey;
                 const isSelected = cell.key === selectedDateKey;
@@ -608,19 +738,29 @@ export function CalendarView({
                       {cell.day}
                     </span>
 
-                    {/* 日期正下方：活動標記點或精簡假日名 */}
+                    {/* 日期正下方：活動標記點（報名截止改以紅色旗幟呈現，避免與 HARCO 紅點混淆）或精簡假日名 */}
                     <div className="mt-0.5 flex min-h-[10px] items-center justify-center gap-0.5">
                       {markers.length > 0 ? (
-                        markers.slice(0, 3).map((m) => (
-                          <span
-                            key={m.id}
-                            aria-hidden="true"
-                            style={{ backgroundColor: m.color }}
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              m.kind === 'completed' ? 'opacity-80' : ''
-                            }`}
-                          />
-                        ))
+                        markers.slice(0, 3).map((m) =>
+                          m.kind === 'deadline' ? (
+                            <Flag
+                              key={m.id}
+                              aria-hidden="true"
+                              className="h-2.5 w-2.5 shrink-0 text-[var(--status-danger)]"
+                              strokeWidth={2.2}
+                              fill="currentColor"
+                            />
+                          ) : (
+                            <span
+                              key={m.id}
+                              aria-hidden="true"
+                              style={{ backgroundColor: m.color }}
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                m.kind === 'completed' ? 'opacity-80' : ''
+                              }`}
+                            />
+                          )
+                        )
                       ) : holiday ? (
                         <span
                           className={`max-w-[40px] truncate text-[9px] leading-none ${
@@ -638,21 +778,21 @@ export function CalendarView({
               })}
             </div>
 
-            {/* 完整圖例：涵蓋實際使用之分類色、已完賽與報名截止 */}
+            {/* 完整圖例：涵蓋全站統一運動分類、已完賽與報名截止旗幟 */}
             <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[var(--color-border)] pt-2.5 text-[11px] text-[var(--color-text-secondary)]">
-              <span className="inline-flex items-center gap-1">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: 'var(--cat-hiking-color)' }}
-                />
-                登山
-              </span>
               <span className="inline-flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: 'var(--cat-marathon-color)' }}
                 />
                 馬拉松
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: 'var(--cat-hiking-color)' }}
+                />
+                登山
               </span>
               <span className="inline-flex items-center gap-1">
                 <span
@@ -664,18 +804,34 @@ export function CalendarView({
               <span className="inline-flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: 'var(--cat-swimming-color)' }}
+                  style={{ backgroundColor: 'var(--cat-weight-color)' }}
                 />
-                游泳
+                重訓
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: 'var(--cat-harco-color)' }}
+                />
+                HARCO
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: 'var(--cat-neutral-color)' }}
+                />
+                其他
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full bg-[#9CA3AF]" />
                 已完賽
               </span>
               <span className="inline-flex items-center gap-1">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: 'var(--status-danger)' }}
+                <Flag
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 shrink-0 text-[var(--status-danger)]"
+                  strokeWidth={2.2}
+                  fill="currentColor"
                 />
                 報名截止
               </span>

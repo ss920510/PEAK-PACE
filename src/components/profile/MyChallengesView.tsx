@@ -19,7 +19,6 @@ import {
   type CompletedBaiyueEntry,
   type CompletedMajorEntry,
   type RsvpStatus,
-  type SportCategory,
   type UserProfile,
 } from '../../types/models';
 import {
@@ -36,8 +35,9 @@ import {
   getSportVisualMeta,
   isActivityRsvpLocked,
   isBaiyueActivity,
+  matchesSportFilter,
+  type UnifiedCategoryFilterKey,
 } from '../../lib/sportMeta';
-import type { CategoryFilterValue } from '../activities/CategoryFilter';
 import { BaiyueChecklistModal } from './BaiyueChecklistModal';
 import { WorldMajorsModal } from './WorldMajorsModal';
 import { UserAvatar } from './UserAvatar';
@@ -84,16 +84,16 @@ const MAJOR_CITY_ZH: Record<string, string> = {
 };
 
 const SPORT_FILTER_OPTIONS: Array<{
-  value: CategoryFilterValue;
+  value: UnifiedCategoryFilterKey;
   label: string;
 }> = [
   { value: 'all', label: '全部運動' },
-  ...(
-    ['marathon', 'hiking', 'harco', 'weight', 'other'] as SportCategory[]
-  ).map((key) => ({
-    value: key,
-    label: key === 'hiking' ? '登山' : SPORT_CATEGORIES[key].label,
-  })),
+  { value: 'marathon', label: SPORT_CATEGORIES.marathon.label },
+  { value: 'hiking', label: '登山' },
+  { value: 'harco', label: SPORT_CATEGORIES.harco.label },
+  { value: 'weight', label: SPORT_CATEGORIES.weight.label },
+  { value: 'harco_workout', label: 'HARCO' },
+  { value: 'other', label: SPORT_CATEGORIES.other.label },
 ];
 
 export function MyChallengesView({
@@ -149,7 +149,7 @@ export function MyChallengesView({
   const [busyInviteId, setBusyInviteId] = useState<string | null>(null);
 
   const [completedCategory, setCompletedCategory] =
-    useState<CategoryFilterValue>('all');
+    useState<UnifiedCategoryFilterKey>('all');
   const [completedYear, setCompletedYear] = useState<'all' | number>('all');
 
   const buckets = useMemo(() => {
@@ -249,7 +249,7 @@ export function MyChallengesView({
 
   const filteredCompleted = useMemo(() => {
     return buckets.completed.filter((act) => {
-      if (completedCategory !== 'all' && act.category !== completedCategory) {
+      if (!matchesSportFilter(act, completedCategory)) {
         return false;
       }
       if (
@@ -797,7 +797,7 @@ export function MyChallengesView({
                       value={completedCategory}
                       onChange={(e) =>
                         setCompletedCategory(
-                          e.target.value as CategoryFilterValue
+                          e.target.value as UnifiedCategoryFilterKey
                         )
                       }
                       className="h-9 appearance-none rounded-[8px] bg-[var(--color-bg-card)] pl-3 pr-7 text-xs font-semibold text-[var(--color-text-primary)] focus:outline-none"

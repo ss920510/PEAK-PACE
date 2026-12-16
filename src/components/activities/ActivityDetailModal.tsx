@@ -286,16 +286,17 @@ export function ActivityDetailModal({
             </div>
           )}
 
-          {/* 成員名單／實際同行夥伴（預設展開） */}
+          {/* 成員名單／實際同行夥伴（預設收合，關閉或切換活動時重置） */}
           <div>
             <p className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)]">
               {activity.completed ? '實際同行夥伴' : '成員名單'}
             </p>
             <ParticipantAvatarGroup
+              key={activity.id}
               rsvps={activity.rsvps}
               usersById={usersById}
               expandable
-              defaultExpanded={true}
+              defaultExpanded={false}
             />
           </div>
         </div>

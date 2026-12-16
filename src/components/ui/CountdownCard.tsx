@@ -127,7 +127,7 @@ function LiveCountdown({
         {leadLabel}
       </p>
 
-      {/* 第一層：沉穩有力的品牌亮橘天數（不過度巨大，兼顧整體平衡） */}
+      {/* 第一層：沉穩有力的品牌亮橘天數 */}
       <div className="flex flex-col items-center">
         <span className="font-display text-[72px] font-extrabold leading-[0.86] tracking-tight text-[var(--color-brand)] min-[390px]:text-[80px] sm:text-[96px]">
           {days}
@@ -173,47 +173,65 @@ function getHeroTheme(sportKey: SportVisualMeta['key']): {
     case 'hiking':
       return {
         bgStyle:
-          'linear-gradient(175deg, #10241D 0%, #131B18 45%, #121313 100%)',
+          'linear-gradient(180deg, #121313 0%, #10241D 34%, #131B18 64%, #121313 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 80% 45% at 72% 14%, rgba(255, 128, 64, 0.14) 0%, rgba(8, 125, 92, 0.16) 48%, transparent 82%)',
+          'radial-gradient(ellipse 80% 42% at 72% 28%, rgba(255, 128, 64, 0.12) 0%, rgba(8, 125, 92, 0.15) 48%, transparent 82%)',
         fadeColor: '#121313',
         accentTint: '#34D399',
       };
     case 'marathon':
       return {
         bgStyle:
-          'linear-gradient(175deg, #0F1A30 0%, #131823 45%, #121313 100%)',
+          'linear-gradient(180deg, #121313 0%, #0F1A30 34%, #131823 64%, #121313 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 80% 45% at 72% 14%, rgba(255, 110, 48, 0.12) 0%, rgba(37, 99, 235, 0.18) 48%, transparent 82%)',
+          'radial-gradient(ellipse 80% 42% at 72% 28%, rgba(255, 110, 48, 0.11) 0%, rgba(37, 99, 235, 0.17) 48%, transparent 82%)',
         fadeColor: '#121313',
         accentTint: '#60A5FA',
       };
     case 'harco':
       return {
         bgStyle:
-          'linear-gradient(175deg, #221810 0%, #191512 45%, #121313 100%)',
+          'linear-gradient(180deg, #121313 0%, #221810 34%, #191512 64%, #121313 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 80% 45% at 72% 14%, rgba(255, 80, 0, 0.18) 0%, rgba(166, 106, 33, 0.16) 48%, transparent 82%)',
+          'radial-gradient(ellipse 80% 42% at 72% 28%, rgba(255, 80, 0, 0.16) 0%, rgba(166, 106, 33, 0.15) 48%, transparent 82%)',
         fadeColor: '#121313',
         accentTint: '#F59E0B',
+      };
+    case 'harco_workout':
+      return {
+        bgStyle:
+          'linear-gradient(180deg, #121313 0%, #261112 34%, #191314 64%, #121313 100%)',
+        horizonGlow:
+          'radial-gradient(ellipse 80% 42% at 72% 28%, rgba(220, 38, 38, 0.18) 0%, rgba(255, 80, 0, 0.09) 48%, transparent 82%)',
+        fadeColor: '#121313',
+        accentTint: '#F87171',
+      };
+    case 'weight':
+      return {
+        bgStyle:
+          'linear-gradient(180deg, #121313 0%, #1C1C1C 34%, #161616 64%, #121313 100%)',
+        horizonGlow:
+          'radial-gradient(ellipse 80% 42% at 72% 28%, rgba(229, 229, 229, 0.11) 0%, rgba(115, 115, 115, 0.09) 48%, transparent 82%)',
+        fadeColor: '#121313',
+        accentTint: '#E5E5E5',
       };
     case 'swimming':
       return {
         bgStyle:
-          'linear-gradient(175deg, #0C212C 0%, #111C23 45%, #121313 100%)',
+          'linear-gradient(180deg, #121313 0%, #0C212C 34%, #111C23 64%, #121313 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 80% 45% at 72% 14%, rgba(56, 189, 248, 0.16) 0%, rgba(2, 132, 199, 0.14) 48%, transparent 82%)',
+          'radial-gradient(ellipse 80% 42% at 72% 28%, rgba(56, 189, 248, 0.15) 0%, rgba(2, 132, 199, 0.13) 48%, transparent 82%)',
         fadeColor: '#121313',
         accentTint: '#38BDF8',
       };
     default:
       return {
         bgStyle:
-          'linear-gradient(175deg, #1E1B18 0%, #161514 45%, #121313 100%)',
+          'linear-gradient(180deg, #121313 0%, #1B1B1B 34%, #161616 64%, #121313 100%)',
         horizonGlow:
-          'radial-gradient(ellipse 80% 45% at 72% 14%, rgba(255, 80, 0, 0.15) 0%, transparent 78%)',
+          'radial-gradient(ellipse 80% 42% at 72% 28%, rgba(163, 163, 163, 0.12) 0%, transparent 78%)',
         fadeColor: '#121313',
-        accentTint: '#FB923C',
+        accentTint: '#D4D4D4',
       };
   }
 }
@@ -315,6 +333,24 @@ function SportBackdropArtwork({
                 stroke="currentColor"
                 strokeWidth="10"
                 opacity="0.035"
+              />
+            </svg>
+          )}
+
+          {sportKey === 'harco_workout' && (
+            <svg
+              viewBox="0 0 420 520"
+              fill="none"
+              preserveAspectRatio="xMidYMid slice"
+              className="absolute inset-0 h-full w-full text-white"
+            >
+              <path
+                d="M0 240 L110 240 L142 182 L176 296 L210 156 L246 276 L278 240 L420 240"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.08"
               />
             </svg>
           )}
@@ -637,7 +673,10 @@ export function CountdownCard({
               className="group flex min-h-[40px] w-full items-center justify-between gap-2 border-t border-white/10 pt-3 text-left transition hover:text-white"
             >
               <span className="inline-flex min-w-0 items-center gap-2 text-xs text-neutral-400">
-                <Award className="h-3.5 w-3.5 shrink-0 text-neutral-400" strokeWidth={1.9} />
+                <Award
+                  className="h-3.5 w-3.5 shrink-0 text-neutral-400"
+                  strokeWidth={1.9}
+                />
                 <span className="tabular-nums truncate">
                   已共同完成 {completedSummary.totalCompleted} 場挑戰
                   {completedSummary.baiyueCompleted > 0

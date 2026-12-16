@@ -145,8 +145,8 @@ export const SPORT_CATEGORIES: Record<
   },
   weight: {
     label: '重訓',
-    bgVar: 'var(--cat-neutral-bg)',
-    textVar: 'var(--cat-neutral-text)',
+    bgVar: 'var(--cat-weight-bg)',
+    textVar: 'var(--cat-weight-text)',
   },
   other: {
     label: '其他',

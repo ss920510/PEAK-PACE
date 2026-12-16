@@ -13,7 +13,7 @@ import {
   type RsvpStatus,
 } from './types/models';
 import { isPastActivity, toDateInputValue } from './lib/dateUtils';
-import { isSwimmingActivity } from './lib/sportMeta';
+import { matchesSportFilter } from './lib/sportMeta';
 import { findBaiyueIdByPeakInfo } from './data/taiwanPeaks';
 import { clearDemoChannelMessages } from './lib/demoStore';
 import { getLineShareUrl } from './lib/errorMessages';
@@ -174,14 +174,7 @@ export function App() {
         if (!act.completed && !isPastActivity(act.eventDate)) return false;
       }
 
-      if (filters.category === 'swimming') {
-        if (!isSwimmingActivity(act.category, act.customSportName, act.title)) {
-          return false;
-        }
-      } else if (
-        filters.category !== 'all' &&
-        act.category !== filters.category
-      ) {
+      if (!matchesSportFilter(act, filters.category)) {
         return false;
       }
       if (
@@ -237,6 +230,31 @@ export function App() {
     }
     return false;
   }, [profile, chatThreadActivities, chatSummaries, lastReadMap]);
+
+  const isHomeImmersive = activeTab === 'countdown';
+
+  // 同步系統狀態列 / PWA 安全區域背景色：僅在已進入主畫面且為手機挑戰首頁時使用深色，其餘維持淺色
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const applyThemeColors = () => {
+      const useDarkChrome =
+        phase === 'ready' && Boolean(profile) && isHomeImmersive && mq.matches;
+      const chromeBg = useDarkChrome ? '#121313' : '#FFFFFF';
+      const pageBg = useDarkChrome ? '#121313' : '#F5F5F3';
+      document.documentElement.style.backgroundColor = pageBg;
+      document.body.style.backgroundColor = pageBg;
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', chromeBg);
+      }
+    };
+
+    applyThemeColors();
+    mq.addEventListener('change', applyThemeColors);
+    return () => {
+      mq.removeEventListener('change', applyThemeColors);
+    };
+  }, [phase, profile, isHomeImmersive]);
 
   if (phase !== 'ready' || !profile) {
     return <LoginGate />;
@@ -462,8 +480,8 @@ export function App() {
     activeFilterChips.push({
       key: 'category',
       label:
-        filters.category === 'swimming'
-          ? '游泳'
+        filters.category === 'harco_workout'
+          ? 'HARCO'
           : filters.category === 'hiking'
             ? '登山'
             : SPORT_CATEGORIES[filters.category].label,
@@ -478,11 +496,9 @@ export function App() {
     });
   }
 
-  const isHomeImmersive = activeTab === 'countdown';
-
   return (
     <div
-      className={`flex h-[100dvh] flex-col overflow-hidden ${
+      className={`flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden ${
         isHomeImmersive
           ? 'bg-[#121313] text-white lg:bg-[var(--color-bg-page)] lg:text-[var(--color-text-primary)]'
           : 'bg-[var(--color-bg-page)] text-[var(--color-text-primary)]'
@@ -515,7 +531,7 @@ export function App() {
         >
           {/* 分頁 1：挑戰（自適應沉浸式倒數首頁） */}
           {desktopMainTab === 'countdown' && (
-            <div className="thin-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:pb-0">
+            <div className="thin-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
               {activitiesLoading ? (
                 <LoadingSkeleton variant="hero" />
               ) : (
@@ -630,7 +646,7 @@ export function App() {
 
         {/* 手機與平板分頁 3：聊天室 */}
         {activeTab === 'chat' && (
-          <section className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:hidden">
+          <section className="flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
             {mobileChatView === 'list' ? (
               <ChatChannelList
                 activities={chatThreadActivities}
@@ -729,11 +745,10 @@ export function App() {
         </aside>
       </div>
 
-      {/* 手機版底部固定 4 分頁導覽列：挑戰 | 活動 | 聊天室 | 我的 */}
+      {/* 手機版底部 4 分頁導覽列（Flex 佔位並延伸背景至安全區域，避免白邊與重複計算高度） */}
       <BottomNavigation
         activeTab={activeTab}
         hasUnreadChat={hasUnreadChat}
-        immersiveDark={isHomeImmersive}
         onChange={(tab) => {
           setActiveTab(tab);
           if (tab === 'chat') {

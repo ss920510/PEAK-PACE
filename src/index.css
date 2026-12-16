@@ -38,9 +38,17 @@
   --cat-swimming-bg: #F0F9FF;
   --cat-swimming-text: #0369A1;
 
-  --cat-neutral-color: #404040;
-  --cat-neutral-bg: #F3F3F1;
-  --cat-neutral-text: #404040;
+  --cat-weight-color: #171717;
+  --cat-weight-bg: #E5E5E5;
+  --cat-weight-text: #171717;
+
+  --cat-harco-color: #DC2626;
+  --cat-harco-bg: #FEF2F2;
+  --cat-harco-text: #DC2626;
+
+  --cat-neutral-color: #737373;
+  --cat-neutral-bg: #F5F5F5;
+  --cat-neutral-text: #737373;
 
   /* Functional Status Tokens */
   --status-success: #087D5C;
@@ -62,17 +70,24 @@
 }
 
 @layer base {
-  html,
-  body,
-  #root {
+  html {
     height: 100%;
-    height: 100dvh;
     min-height: 100dvh;
     background-color: var(--color-bg-page);
     color: var(--color-text-primary);
     font-family: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  body,
+  #root {
+    height: 100%;
+    min-height: 100dvh;
+    margin: 0;
+    background-color: inherit;
+    color: inherit;
+    overflow-x: hidden;
   }
 
   /* 防止 iOS Safari 點擊輸入框自動強制放大畫面 */
@@ -97,7 +112,7 @@
 }
 
 .safe-pt {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
 }
 
 .safe-nav-pb {
@@ -105,7 +120,7 @@
 }
 
 .main-bottom-pad {
-  padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 24px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

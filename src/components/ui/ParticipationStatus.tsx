@@ -61,13 +61,13 @@ export function ParticipationStatus({
     const triggerClasses = (() => {
       if (surface === 'dark') {
         if (currentStatus === 'going') {
-          return 'bg-[#FFE6D8] text-[#9A2E00] border-transparent hover:bg-[#FFD8C2]';
+          return 'bg-[#3D2419] text-[#FF9A66] border-[#FF500055] hover:bg-[#4A2C1E]';
         }
         if (currentStatus === 'maybe') {
-          return 'bg-white/12 text-white border-white/20 hover:bg-white/20';
+          return 'bg-white/10 text-neutral-200 border-white/15 hover:bg-white/15';
         }
         if (currentStatus === 'not_going') {
-          return 'bg-white/8 text-neutral-300 border-white/15 hover:bg-white/15';
+          return 'bg-white/[0.06] text-neutral-400 border-white/10 hover:bg-white/12';
         }
         return 'bg-[var(--color-brand-accessible)] text-white border-transparent hover:bg-[var(--color-brand-hover)]';
       }

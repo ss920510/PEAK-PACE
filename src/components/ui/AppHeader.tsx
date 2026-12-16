@@ -75,10 +75,10 @@ export function AppHeader({
       )}
 
       <header
-        className={`flex min-h-[52px] items-center justify-between gap-3 border-b px-4 py-2 safe-pt sm:px-5 lg:border-[var(--color-border)] lg:bg-[var(--color-bg-card)] lg:px-6 ${
+        className={`flex min-h-[52px] items-center justify-between gap-3 px-4 pb-2 safe-pt sm:px-5 lg:border-b lg:border-[var(--color-border)] lg:bg-[var(--color-bg-card)] lg:px-6 lg:text-[var(--color-text-primary)] ${
           immersiveDark
-            ? 'border-white/10 bg-[#121413] text-white'
-            : 'border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'
+            ? 'border-b-0 bg-[#121313] text-white'
+            : 'border-b border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]'
         }`}
       >
         <div className="flex min-w-0 items-center gap-6">

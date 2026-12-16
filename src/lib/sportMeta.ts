@@ -1,10 +1,10 @@
 import {
+  Activity as ActivityIcon,
   Dumbbell,
   Flag,
   Flame,
   Footprints,
   Mountain,
-  Waves,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -16,7 +16,7 @@ import {
 import { getDeadlineCountdown, isPastActivity } from './dateUtils';
 
 export interface SportVisualMeta {
-  key: SportCategory | 'swimming';
+  key: SportCategory | 'harco_workout' | 'swimming';
   label: string;
   accentColor: string;
   textColor: string;
@@ -24,32 +24,53 @@ export interface SportVisualMeta {
   icon: LucideIcon;
 }
 
-const SWIM_KEYWORD_RE = /泳|游泳|泳渡|swim|swimming|鐵人/i;
+const HARCO_KEYWORD_RE = /\bharco\b/i;
 
-export function isSwimmingActivity(
+export function isHarcoActivity(
   category: SportCategory,
-  customSportName?: string | null,
-  title?: string
+  customSportName?: string | null
 ): boolean {
   if (category !== 'other') return false;
-  if (customSportName && SWIM_KEYWORD_RE.test(customSportName)) return true;
-  if (title && SWIM_KEYWORD_RE.test(title)) return true;
-  return false;
+  return Boolean(
+    customSportName && HARCO_KEYWORD_RE.test(customSportName.trim())
+  );
+}
+
+export type UnifiedCategoryFilterKey =
+  | 'all'
+  | SportCategory
+  | 'harco_workout';
+
+export function matchesSportFilter(
+  activity: Pick<Activity, 'category' | 'customSportName'>,
+  filterKey: UnifiedCategoryFilterKey
+): boolean {
+  if (filterKey === 'all') return true;
+  if (filterKey === 'harco_workout') {
+    return isHarcoActivity(activity.category, activity.customSportName);
+  }
+  if (filterKey === 'other') {
+    return (
+      activity.category === 'other' &&
+      !isHarcoActivity(activity.category, activity.customSportName)
+    );
+  }
+  return activity.category === filterKey;
 }
 
 export function getSportVisualMeta(
   category: SportCategory,
   customSportName?: string | null,
-  title?: string
+  _title?: string
 ): SportVisualMeta {
-  if (isSwimmingActivity(category, customSportName, title)) {
+  if (isHarcoActivity(category, customSportName)) {
     return {
-      key: 'swimming',
-      label: customSportName?.trim() || '游泳',
-      accentColor: 'var(--cat-swimming-color)',
-      textColor: 'var(--cat-swimming-text)',
-      bgColor: 'var(--cat-swimming-bg)',
-      icon: Waves,
+      key: 'harco_workout',
+      label: customSportName?.trim() || 'HARCO',
+      accentColor: 'var(--cat-harco-color)',
+      textColor: 'var(--cat-harco-text)',
+      bgColor: 'var(--cat-harco-bg)',
+      icon: ActivityIcon,
     };
   }
 
@@ -87,9 +108,9 @@ export function getSportVisualMeta(
       return {
         key: 'weight',
         label: SPORT_CATEGORIES.weight.label,
-        accentColor: 'var(--cat-neutral-color)',
-        textColor: 'var(--cat-neutral-text)',
-        bgColor: 'var(--cat-neutral-bg)',
+        accentColor: 'var(--cat-weight-color)',
+        textColor: 'var(--cat-weight-text)',
+        bgColor: 'var(--cat-weight-bg)',
         icon: Dumbbell,
       };
     default:

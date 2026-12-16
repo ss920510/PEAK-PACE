@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, Waves, X } from 'lucide-react';
+import { Activity as ActivityIcon, RotateCcw, X } from 'lucide-react';
 import { SPORT_CATEGORIES, type SportCategory } from '../../types/models';
-import { CATEGORY_ICON_MAP, type CategoryFilterValue } from './CategoryFilter';
+import { type UnifiedCategoryFilterKey } from '../../lib/sportMeta';
+import { CATEGORY_ICON_MAP } from './CategoryFilter';
 
 export type StatusFilterValue = 'upcoming' | 'completed' | 'all';
 export type YearFilterValue = 'all' | number;
-export type FilterCategoryValue = CategoryFilterValue | 'swimming';
+export type FilterCategoryValue = UnifiedCategoryFilterKey;
 
 export interface TimelineFilters {
   status: StatusFilterValue;
@@ -48,8 +49,8 @@ const CATEGORY_OPTIONS: FilterCategoryValue[] = [
   'marathon',
   'hiking',
   'harco',
-  'swimming',
   'weight',
+  'harco_workout',
   'other',
 ];
 
@@ -144,15 +145,18 @@ export function FilterModal({
             <p className="mb-2 text-xs font-semibold text-[var(--text-secondary)]">
               運動類型
             </p>
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-1.5">
               {CATEGORY_OPTIONS.map((key) => {
                 const active = draft.category === key;
-                const Icon = key === 'swimming' ? Waves : CATEGORY_ICON_MAP[key];
+                const Icon =
+                  key === 'harco_workout'
+                    ? ActivityIcon
+                    : CATEGORY_ICON_MAP[key];
                 const label =
                   key === 'all'
                     ? '全部類型'
-                    : key === 'swimming'
-                      ? '游泳'
+                    : key === 'harco_workout'
+                      ? 'HARCO'
                       : key === 'hiking'
                         ? '登山'
                         : SPORT_CATEGORIES[key as SportCategory].label;
@@ -164,6 +168,8 @@ export function FilterModal({
                       setDraft((prev) => ({ ...prev, category: key }))
                     }
                     className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border px-2.5 text-xs font-semibold transition ${
+                      key === 'all' ? 'col-span-3' : ''
+                    } ${
                       active
                         ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-white'
                         : 'border-[var(--border-subtle)] bg-white text-[var(--text-primary)] hover:border-[#D4D4D8]'
